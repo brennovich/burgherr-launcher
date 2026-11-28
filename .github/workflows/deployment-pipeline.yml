@@ -84,8 +84,8 @@ jobs:
       - id: upload
         uses: actions/upload-artifact@v7
         with:
-          name: Burgherr
-          path: build/Burgherr-${{ steps.version.outputs.version }}.zip
+          name: Burgherr-macos-universal
+          path: build/Burgherr-${{ steps.version.outputs.version }}-macos-universal.zip
           if-no-files-found: error
 
   acceptance-macos:
@@ -101,11 +101,11 @@ jobs:
       - id: download
         uses: actions/download-artifact@v8
         with:
-          name: Burgherr
+          name: Burgherr-macos-universal
       - id: install
         run: |
           mkdir -p ~/Applications
-          ditto -x -k Burgherr-${{ needs.commit-macos.outputs.version }}.zip ~/Applications
+          ditto -x -k Burgherr-${{ needs.commit-macos.outputs.version }}-macos-universal.zip ~/Applications
       - id: launch
         timeout-minutes: 2
         run: test "$(test/page-title.sh ~/Applications/Burgherr.app/Contents/MacOS/Burgherr 'data:text/html,<title>result:ok</title>')" = ok
@@ -191,7 +191,7 @@ jobs:
       - id: download-macos
         uses: actions/download-artifact@v8
         with:
-          name: Burgherr
+          name: Burgherr-macos-universal
       - id: download-windows
         uses: actions/download-artifact@v8
         with:
@@ -204,5 +204,5 @@ jobs:
           gh release create "v${{ needs.commit-macos.outputs.version }}" \
             --target "${{ github.sha }}" \
             --generate-notes \
-            "Burgherr-${{ needs.commit-macos.outputs.version }}.zip" \
+            "Burgherr-${{ needs.commit-macos.outputs.version }}-macos-universal.zip" \
             "Burgherr-${{ needs.commit-macos.outputs.version }}-windows-x64.zip"

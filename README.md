@@ -52,7 +52,7 @@ xattr -dr com.apple.quarantine /Applications/Burgherr.app
 | Command          | Description                                                                         |
 | ---------------- | ----------------------------------------------------------------------------------- |
 | `make`           | Build the app into `build/`                                                         |
-| `make zip`       | Package the app into `build/Burgherr-<version>.zip`                                 |
+| `make zip`       | Package the app into `build/Burgherr-<version>-macos-universal.zip`                 |
 | `make install`   | Copy the app to `~/Applications`                                                    |
 | `make uninstall` | Remove the app from `~/Applications`                                                |
 | `make bump`      | Bump the patch version in `Info.plist`, `PART=minor` or `PART=major` for the others |
