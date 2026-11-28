@@ -6,15 +6,20 @@
 
 #include "include/cef_client.h"
 
-class BurgherrHandler : public CefClient, public CefLifeSpanHandler {
+class BurgherrHandler : public CefClient,
+                        public CefDisplayHandler,
+                        public CefLifeSpanHandler {
  public:
   explicit BurgherrHandler(const std::string& start_url);
   ~BurgherrHandler() override;
 
   static BurgherrHandler* GetInstance();
 
+  CefRefPtr<CefDisplayHandler> GetDisplayHandler() override { return this; }
   CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override { return this; }
 
+  void OnFullscreenModeChange(CefRefPtr<CefBrowser> browser,
+                              bool fullscreen) override;
   void OnAfterCreated(CefRefPtr<CefBrowser> browser) override;
   void OnBeforeClose(CefRefPtr<CefBrowser> browser) override;
 

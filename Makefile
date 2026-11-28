@@ -33,7 +33,7 @@ CEF_DIR := $(BUILD_DIR)/cef/$(CEF_VERSION)
 SOURCES := CMakeLists.txt Info.plist helper-Info.plist $(wildcard src/*.h src/*.cc src/mac/*)
 PLATFORM_APP_BINARIES := $(PLATFORMS:%=$(BUILD_DIR)/%/Release/$(APP_NAME).app/Contents/MacOS/$(APP_NAME))
 
-.PHONY: all zip install uninstall test test-display-gpu test-webgl-gpu test-webgpu-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game clean
+.PHONY: all zip install uninstall test test-display-gpu test-webgl-gpu test-webgpu-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen clean
 
 all: $(APP_BINARY)
 
@@ -96,7 +96,7 @@ $(INSTALLED_APP): $(APP_BINARY)
 uninstall:
 	rm -rf $(INSTALLED_APP)
 
-test: test-webgl-gpu test-webgpu-gpu test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game
+test: test-webgl-gpu test-webgpu-gpu test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen
 
 test-display-gpu: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) $(APP_BINARY) --url=about:blank > /dev/null 2>&1 & app=$$!; \
@@ -134,6 +134,10 @@ test-bluetooth-usage-description: $(APP_BINARY)
 test-reload-game: $(APP_BINARY)
 	@page=$$(BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) file://$(CURDIR)/test/start.html) || exit 1; \
 	echo "Reload Game: $$page"
+
+test-fullscreen: $(APP_BINARY)
+	@result=$$(BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/fullscreen.sh $(APP_BINARY) file://$(CURDIR)/test/fullscreen.html) || exit 1; \
+	echo "Fullscreen: $$result"
 
 clean:
 	rm -rf $(BUILD_DIR)

@@ -26,6 +26,16 @@ BurgherrHandler* BurgherrHandler::GetInstance() {
   return g_instance;
 }
 
+void BurgherrHandler::OnFullscreenModeChange(CefRefPtr<CefBrowser> browser,
+                                             bool fullscreen) {
+  CEF_REQUIRE_UI_THREAD();
+  if (auto browser_view = CefBrowserView::GetForBrowser(browser)) {
+    if (auto window = browser_view->GetWindow()) {
+      window->SetFullscreen(fullscreen);
+    }
+  }
+}
+
 void BurgherrHandler::OnAfterCreated(CefRefPtr<CefBrowser> browser) {
   CEF_REQUIRE_UI_THREAD();
   browsers_.push_back(browser);

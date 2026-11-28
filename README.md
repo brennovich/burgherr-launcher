@@ -39,17 +39,11 @@ xattr -dr com.apple.quarantine /Applications/Burgherr.app
 
 ## Development
 
-| Command          | Description                                                     |
-| ---------------- | --------------------------------------------------------------- |
-| `make`           | Build the app into `build/`                                     |
-| `make zip`       | Package the app into `build/Burgherr-<version>.zip`             |
-| `make install`   | Copy the app to `~/Applications`                                |
-| `make uninstall` | Remove the app from `~/Applications`                            |
-| `make test`      | Check the GPU, the architectures, the signature and the menu    |
-| `make clean`     | Remove `build/`                                                 |
-
-Requires Xcode and CMake 3.21 or later. The first build downloads CEF into `build/cef/`. `make test` needs automatic graphics switching and Burgherr closed, otherwise the display test passes without the app. macOS keeps a `gpuswitch` setting per power source (`pmset -g custom`), so run it on the one set to `2`, often battery power. `make test-reload-game` clicks **View → Reload Game** through System Events, so the terminal needs Accessibility access in **System Settings → Privacy & Security**.
-
-`make` signs the app ad-hoc. To sign with a certificate, pass one of the identities listed by `security find-identity -v -p codesigning`, e.g. `make SIGN_IDENTITY=<SHA-1>`. An ad-hoc signature changes on every build, so the keychain asks again for access to `Chromium Safe Storage` after each one. A certificate keeps the same identity, so **Always Allow** lasts across builds. `make` doesn't re-sign when only `SIGN_IDENTITY` changes, so remove `build/Burgherr.app` first.
-
-The pipeline signs with the certificate in the `MACOS_SIGNING_P12` secret, a base64-encoded `.p12` whose password is in `MACOS_SIGNING_P12_PASSWORD`.
+| Command          | Description                                                              |
+| ---------------- | ------------------------------------------------------------------------ |
+| `make`           | Build the app into `build/`                                              |
+| `make zip`       | Package the app into `build/Burgherr-<version>.zip`                      |
+| `make install`   | Copy the app to `~/Applications`                                         |
+| `make uninstall` | Remove the app from `~/Applications`                                     |
+| `make test`      | Check the GPU, the architectures, the signature, the menu and fullscreen |
+| `make clean`     | Remove `build/`                                                          |
