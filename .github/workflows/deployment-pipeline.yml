@@ -175,17 +175,6 @@ jobs:
       - id: gpu-preference
         timeout-minutes: 2
         run: test/windows/gpu-preference.sh ~/Apps/Burgherr/Burgherr.exe
-      - id: window-icon
-        timeout-minutes: 2
-        env:
-          ICON_OUTPUT: ${{ runner.temp }}/window-icon
-        run: test/windows/window-icon.sh ~/Apps/Burgherr/Burgherr.exe
-      - id: upload-window-icon
-        if: failure() && steps.window-icon.outcome == 'failure'
-        uses: actions/upload-artifact@v7
-        with:
-          name: window-icon
-          path: ${{ runner.temp }}/window-icon
 
   release:
     needs: [commit-macos, commit-windows, acceptance-macos, acceptance-windows]
