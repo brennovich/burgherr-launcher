@@ -7,7 +7,7 @@ on:
 
 jobs:
   commit:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 500M
