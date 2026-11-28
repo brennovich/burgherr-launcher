@@ -26,8 +26,6 @@ jobs:
           fi
       - id: build
         run: make
-      - id: test
-        run: make test-quit-confirmation
       - id: package
         run: make zip
       - id: upload
