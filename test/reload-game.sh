@@ -2,7 +2,7 @@
 app=$1
 url="file://$(cd "$(dirname "$0")" && pwd)/fixtures/start.html"
 port=${2:-9223}
-"$app" --url="$url" --remote-debugging-port="$port" > /dev/null 2>&1 &
+"$app" --use-mock-keychain --url="$url" --remote-debugging-port="$port" > /dev/null 2>&1 &
 pid=$!
 trap 'kill $pid 2> /dev/null; wait $pid 2> /dev/null' EXIT
 page_title() {

@@ -2,7 +2,7 @@
 app=$1
 url=$2
 port=${3:-9222}
-"$app" --url="$url" --remote-debugging-port="$port" > /dev/null 2>&1 &
+"$app" --use-mock-keychain --url="$url" --remote-debugging-port="$port" > /dev/null 2>&1 &
 pid=$!
 trap 'kill $pid 2> /dev/null; wait $pid 2> /dev/null' EXIT
 attempts=40
