@@ -20,6 +20,7 @@ ICON_ARTWORK_CENTER_Y := 0.40
 INSTALLED_APP := $(INSTALL_DIR)/$(APP_NAME).app
 TEST_PROFILE := $(BUILD_DIR)/test-profile
 EXPECTED_GPU := AMD
+SIGN_IDENTITY ?= -
 ARCHS := arm64 x86_64
 PLATFORMS := macosarm64 macosx64
 ARCH_macosarm64 := arm64
@@ -63,10 +64,10 @@ $(APP_BINARY): $(PLATFORM_APP_BINARIES) universal.sh $(ICNS)
 	./universal.sh $(BUILD_DIR)/macosx64/Release/$(APP_NAME).app $(BUILD_DIR)/macosarm64/Release/$(APP_NAME).app $(APP)
 	mkdir -p $(APP)/Contents/Resources
 	cp $(ICNS) $(APP)/Contents/Resources/AppIcon.icns
-	find $(APP)/Contents/Frameworks -name '*.dylib' -exec codesign --force --sign - {} +
-	codesign --force --sign - "$(APP)/Contents/Frameworks/Chromium Embedded Framework.framework"
-	for helper in $(APP)/Contents/Frameworks/*.app; do codesign --force --sign - "$$helper"; done
-	codesign --force --sign - $(APP)
+	find $(APP)/Contents/Frameworks -name '*.dylib' -exec codesign --force --sign "$(SIGN_IDENTITY)" {} +
+	codesign --force --sign "$(SIGN_IDENTITY)" "$(APP)/Contents/Frameworks/Chromium Embedded Framework.framework"
+	for helper in $(APP)/Contents/Frameworks/*.app; do codesign --force --sign "$(SIGN_IDENTITY)" "$$helper"; done
+	codesign --force --sign "$(SIGN_IDENTITY)" $(APP)
 
 $(ICON_MASTER): icon.swift $(ICON_BACKGROUND) $(ICON_ARTWORK) Makefile
 	mkdir -p $(@D)
@@ -122,6 +123,9 @@ test-architectures: $(APP_BINARY)
 
 test-signature: $(APP_BINARY)
 	@codesign --verify --deep --strict $(APP) && echo "Signature: valid"
+	@authority=$$(codesign -dvv $(APP) 2>&1 | sed -n 's/^Authority=//p' | head -1); \
+	[ "$(SIGN_IDENTITY)" = - ] || [ -n "$$authority" ] || { echo "expected signature by $(SIGN_IDENTITY), found ad-hoc"; exit 1; }; \
+	echo "Signature authority: $${authority:-ad-hoc}"
 
 test-bluetooth-usage-description: $(APP_BINARY)
 	@description=$$(plutil -extract NSBluetoothAlwaysUsageDescription raw $(APP)/Contents/Info.plist) || { echo "expected NSBluetoothAlwaysUsageDescription, macOS kills the app when Chromium reads Bluetooth devices"; exit 1; }; \
