@@ -8,20 +8,39 @@ add_subdirectory(${CEF_LIBCEF_DLL_WRAPPER_PATH} libcef_dll_wrapper)
 
 SET_CEF_TARGET_OUT_DIR()
 
-list(APPEND CEF_COMPILER_FLAGS -fobjc-arc)
 list(APPEND CEF_COMPILER_DEFINES
   BURGHERR_NAME="${APP_NAME}"
   BURGHERR_URL="${APP_URL}"
-  GL_SILENCE_DEPRECATION
   )
 
-set(APP_BUNDLE "${CEF_TARGET_OUT_DIR}/${APP_NAME}.app")
 set(SHARED_SOURCES
   src/burgherr_app.cc
   src/burgherr_app.h
   src/burgherr_handler.cc
   src/burgherr_handler.h
   )
+
+if(OS_WINDOWS)
+  ADD_LOGICAL_TARGET(libcef_lib "${CEF_LIB_DEBUG}" "${CEF_LIB_RELEASE}")
+
+  add_library(burgherr SHARED ${SHARED_SOURCES} src/win/main.cc)
+  SET_LIBRARY_TARGET_PROPERTIES(burgherr)
+  target_include_directories(burgherr PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+  add_dependencies(burgherr libcef_dll_wrapper)
+  target_link_libraries(burgherr libcef_lib libcef_dll_wrapper ${CEF_STANDARD_LIBS} advapi32.lib ole32.lib shell32.lib)
+  set_target_properties(burgherr PROPERTIES OUTPUT_NAME ${APP_NAME})
+
+  COPY_SINGLE_FILE(burgherr "${CEF_BINARY_DIR}/bootstrap.exe" "${CEF_TARGET_OUT_DIR}/${APP_NAME}.exe")
+  COPY_FILES(burgherr "${CEF_BINARY_FILES}" "${CEF_BINARY_DIR}" "${CEF_TARGET_OUT_DIR}")
+  COPY_FILES(burgherr "${CEF_RESOURCE_FILES}" "${CEF_RESOURCE_DIR}" "${CEF_TARGET_OUT_DIR}")
+  SET_LPAC_ACLS(burgherr)
+  return()
+endif()
+
+list(APPEND CEF_COMPILER_FLAGS -fobjc-arc)
+list(APPEND CEF_COMPILER_DEFINES GL_SILENCE_DEPRECATION)
+
+set(APP_BUNDLE "${CEF_TARGET_OUT_DIR}/${APP_NAME}.app")
 
 add_executable(burgherr MACOSX_BUNDLE ${SHARED_SOURCES} src/mac/main.mm)
 SET_EXECUTABLE_TARGET_PROPERTIES(burgherr)

@@ -10,6 +10,10 @@
 
 namespace {
 
+#if defined(OS_WIN)
+enum Command { kReloadGameCtrlR = 1, kReloadGameF5, kToggleFullscreen };
+#endif
+
 class BurgherrWindowDelegate : public CefWindowDelegate {
  public:
   explicit BurgherrWindowDelegate(CefRefPtr<CefBrowserView> browser_view)
@@ -21,8 +25,31 @@ class BurgherrWindowDelegate : public CefWindowDelegate {
   void OnWindowCreated(CefRefPtr<CefWindow> window) override {
     window->SetTitle(BURGHERR_NAME);
     window->AddChildView(browser_view_);
+#if defined(OS_WIN)
+    window->SetAccelerator(kReloadGameCtrlR, 'R', false, true, false, true);
+    window->SetAccelerator(kReloadGameF5, VK_F5, false, false, false, true);
+    window->SetAccelerator(kToggleFullscreen, VK_F11, false, false, false,
+                           true);
+#endif
     window->Show();
   }
+
+#if defined(OS_WIN)
+  bool OnAccelerator(CefRefPtr<CefWindow> window, int command_id) override {
+    switch (command_id) {
+      case kReloadGameCtrlR:
+      case kReloadGameF5:
+        if (BurgherrHandler* handler = BurgherrHandler::GetInstance()) {
+          handler->LoadStartPage();
+        }
+        return true;
+      case kToggleFullscreen:
+        window->SetFullscreen(!window->IsFullscreen());
+        return true;
+    }
+    return false;
+  }
+#endif
 
   void OnWindowDestroyed(CefRefPtr<CefWindow> window) override {
     browser_view_ = nullptr;

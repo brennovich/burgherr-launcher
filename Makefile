@@ -1,6 +1,97 @@
 APP_NAME := Burgherr
 URL := https://burgherrgame.com/app/3d.html
 BUILD_DIR := build
+TEST_PROFILE := $(BUILD_DIR)/test-profile
+EXPECTED_GPU := AMD
+CEF_VERSION := 158.0.6+g23f1736+chromium-158.0.8127.89
+CEF_SHA1_macosarm64 := 63faae7ccd6a497430c06d26b17c4cac20dca387
+CEF_SHA1_macosx64 := 49f270a76788af4ff8d5d6de05b1adf22377108c
+CEF_SHA1_windows64 := 2abb78fcd3b07ea0fb2014e3867a0902f19f1731
+CEF_DOWNLOADS := https://cef-builds.spotifycdn.com
+CEF_DIR := $(BUILD_DIR)/cef/$(CEF_VERSION)
+
+ifeq ($(OS),Windows_NT)
+
+ROOT := $(shell cygpath -m '$(CURDIR)')
+VERSION := $(shell sed -n '/<key>CFBundleShortVersionString<\/key>/{n;s/.*<string>\(.*\)<\/string>.*/\1/p;}' Info.plist)
+PLATFORM := windows64
+APP := $(BUILD_DIR)/$(PLATFORM)/Release
+APP_BINARY := $(APP)/$(APP_NAME).exe
+PACKAGE := $(BUILD_DIR)/$(PLATFORM)/package/$(APP_NAME)
+ZIP := $(BUILD_DIR)/$(APP_NAME)-$(VERSION)-windows-x64.zip
+WINDOWS_ICON := $(BUILD_DIR)/$(PLATFORM)/$(APP_NAME).ico
+RCEDIT_VERSION := 2.0.0
+RCEDIT_SHA1 := d210d5297a17a15deec1c19359b6f9fe1861092e
+RCEDIT := $(BUILD_DIR)/rcedit/$(RCEDIT_VERSION)/rcedit-x64.exe
+SOURCES := CMakeLists.txt Info.plist $(wildcard src/*.h src/*.cc src/win/*)
+
+.PHONY: all zip test test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-reload-game test-fullscreen clean
+
+all: $(APP_BINARY)
+
+$(APP_BINARY): $(CEF_DIR)/$(PLATFORM)/cmake/FindCEF.cmake $(SOURCES) Makefile $(WINDOWS_ICON) $(RCEDIT)
+	cmake -S . -B $(BUILD_DIR)/$(PLATFORM) -G "Visual Studio 17 2022" -A x64 \
+		-DPROJECT_ARCH=x86_64 \
+		-DCEF_ROOT=$(ROOT)/$(CEF_DIR)/$(PLATFORM) \
+		-DAPP_NAME=$(APP_NAME) \
+		-DAPP_URL=$(URL) \
+		-DAPP_VERSION=$(VERSION)
+	cmake --build $(BUILD_DIR)/$(PLATFORM) --config Release --parallel $(NUMBER_OF_PROCESSORS)
+	$(RCEDIT) $@ --set-icon $(WINDOWS_ICON) \
+		--set-file-version $(VERSION) \
+		--set-product-version $(VERSION) \
+		--set-version-string ProductName $(APP_NAME) \
+		--set-version-string FileDescription $(APP_NAME) \
+		--set-version-string InternalName $(APP_NAME) \
+		--set-version-string OriginalFilename $(APP_NAME).exe
+	touch $@
+
+$(WINDOWS_ICON): assets/icon.png ico.py
+	mkdir -p $(@D)
+	python3 -I ico.py $< $@
+
+$(RCEDIT):
+	mkdir -p $(@D)
+	curl -fsSL -o $@.part https://github.com/electron/rcedit/releases/download/v$(RCEDIT_VERSION)/rcedit-x64.exe
+	echo "$(RCEDIT_SHA1)  $@.part" | shasum -a 1 -c -
+	mv $@.part $@
+
+zip: $(ZIP)
+
+$(ZIP): $(APP_BINARY)
+	rm -rf $(PACKAGE) $@
+	mkdir -p $(@D) $(PACKAGE)
+	cp -r $(APP)/. $(PACKAGE)
+	rm -f $(PACKAGE)/*.exp $(PACKAGE)/*.lib $(PACKAGE)/*.pdb
+	powershell.exe -NoProfile -Command "Compress-Archive -Path '$(PACKAGE)' -DestinationPath '$@'"
+
+test: test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-reload-game test-fullscreen
+
+test-launch: $(APP_BINARY)
+	@rm -rf $(TEST_PROFILE)
+	@test "$$(BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/page-title.sh $(APP_BINARY) 'data:text/html,<title>result:ok</title>')" = ok || { echo "expected the page to load"; exit 1; }
+	@test -d $(TEST_PROFILE) || { echo "expected the profile in $(TEST_PROFILE)"; exit 1; }
+	@echo "Launch: profile in $(TEST_PROFILE)"
+
+test-sandbox-read-access: $(APP_BINARY)
+	@BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/windows/sandbox-read-access.sh $(APP_BINARY)
+
+test-gpu-preference: $(APP_BINARY)
+	@BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/windows/gpu-preference.sh $(APP_BINARY)
+
+test-exe-resources: $(APP_BINARY)
+	@test/windows/exe-resources.sh $(APP_BINARY) $(APP_NAME) $(VERSION)
+
+test-reload-game: $(APP_BINARY)
+	@BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/windows/reload-game.sh $(APP_BINARY) '^r'
+	@BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/windows/reload-game.sh $(APP_BINARY) '{F5}'
+
+test-fullscreen: $(APP_BINARY)
+	@BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/windows/fullscreen.sh $(APP_BINARY)
+
+else
+
+ROOT := $(CURDIR)
 INSTALL_DIR := $(HOME)/Applications
 VERSION := $(shell plutil -extract CFBundleShortVersionString raw Info.plist)
 APP := $(BUILD_DIR)/$(APP_NAME).app
@@ -18,36 +109,18 @@ ICON_ARTWORK := assets/castle.png
 ICON_ARTWORK_SCALE := 0.62
 ICON_ARTWORK_CENTER_Y := 0.40
 INSTALLED_APP := $(INSTALL_DIR)/$(APP_NAME).app
-TEST_PROFILE := $(BUILD_DIR)/test-profile
-EXPECTED_GPU := AMD
 SIGN_IDENTITY ?= -
 PART ?= patch
 ARCHS := arm64 x86_64
 PLATFORMS := macosarm64 macosx64
 ARCH_macosarm64 := arm64
 ARCH_macosx64 := x86_64
-CEF_VERSION := 158.0.6+g23f1736+chromium-158.0.8127.89
-CEF_SHA1_macosarm64 := 63faae7ccd6a497430c06d26b17c4cac20dca387
-CEF_SHA1_macosx64 := 49f270a76788af4ff8d5d6de05b1adf22377108c
-CEF_DOWNLOADS := https://cef-builds.spotifycdn.com
-CEF_DIR := $(BUILD_DIR)/cef/$(CEF_VERSION)
 SOURCES := CMakeLists.txt Info.plist helper-Info.plist $(wildcard src/*.h src/*.cc src/mac/*)
 PLATFORM_APP_BINARIES := $(PLATFORMS:%=$(BUILD_DIR)/%/Release/$(APP_NAME).app/Contents/MacOS/$(APP_NAME))
 
 .PHONY: all zip install uninstall bump test test-display-gpu test-webgl-gpu test-webgpu-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump clean
 
 all: $(APP_BINARY)
-
-$(CEF_DIR)/%.tar.bz2:
-	mkdir -p $(@D)
-	curl -fsSL -o $@.part "$(CEF_DOWNLOADS)/$(subst +,%2B,cef_binary_$(CEF_VERSION)_$*_minimal.tar.bz2)"
-	echo "$(CEF_SHA1_$*)  $@.part" | shasum -a 1 -c -
-	mv $@.part $@
-
-$(CEF_DIR)/%/cmake/FindCEF.cmake: $(CEF_DIR)/%.tar.bz2
-	mkdir -p $(CEF_DIR)/$*
-	tar -xjf $< -C $(CEF_DIR)/$* --strip-components=1
-	touch $@
 
 $(BUILD_DIR)/%/Release/$(APP_NAME).app/Contents/MacOS/$(APP_NAME): $(CEF_DIR)/%/cmake/FindCEF.cmake $(SOURCES) Makefile
 	cmake -S . -B $(BUILD_DIR)/$* -G "Unix Makefiles" \
@@ -111,12 +184,6 @@ test: test-webgl-gpu test-webgpu-gpu test-display-gpu test-architectures test-si
 test-display-gpu: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/display-gpu.sh $(APP_BINARY) $(EXPECTED_GPU)
 
-test-webgl-gpu: $(APP_BINARY)
-	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/webgl-gpu.sh $(APP_BINARY) $(EXPECTED_GPU)
-
-test-webgpu-gpu: $(APP_BINARY)
-	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/webgpu-gpu.sh $(APP_BINARY) $(EXPECTED_GPU)
-
 test-architectures: $(APP_BINARY)
 	@test/architectures.sh $(APP) "$(ARCHS)"
 
@@ -134,6 +201,25 @@ test-fullscreen: $(APP_BINARY)
 
 test-bump:
 	@test/bump.sh $(CURDIR)/Makefile $(CURDIR)/Info.plist
+
+endif
+
+$(CEF_DIR)/%.tar.bz2:
+	mkdir -p $(@D)
+	curl -fsSL -o $@.part "$(CEF_DOWNLOADS)/$(subst +,%2B,cef_binary_$(CEF_VERSION)_$*_minimal.tar.bz2)"
+	echo "$(CEF_SHA1_$*)  $@.part" | shasum -a 1 -c -
+	mv $@.part $@
+
+$(CEF_DIR)/%/cmake/FindCEF.cmake: $(CEF_DIR)/%.tar.bz2
+	mkdir -p $(CEF_DIR)/$*
+	tar -xjf $< -C $(CEF_DIR)/$* --strip-components=1
+	touch $@
+
+test-webgl-gpu: $(APP_BINARY)
+	@BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/webgl-gpu.sh $(APP_BINARY) $(EXPECTED_GPU)
+
+test-webgpu-gpu: $(APP_BINARY)
+	@BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/webgpu-gpu.sh $(APP_BINARY) $(EXPECTED_GPU)
 
 clean:
 	rm -rf $(BUILD_DIR)

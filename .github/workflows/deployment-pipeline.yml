@@ -115,8 +115,72 @@ jobs:
         timeout-minutes: 2
         run: test/reload-game.sh ~/Applications/Burgherr.app/Contents/MacOS/Burgherr
 
+  windows:
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        run: echo "cef=$(sed -n 's/^CEF_VERSION := //p' Makefile)" >> "$GITHUB_OUTPUT"
+      - id: cef
+        uses: actions/cache@v6
+        with:
+          path: build/cef
+          key: cef-windows64-${{ steps.version.outputs.cef }}
+      - id: tools
+        run: |
+          command -v make || choco install make --no-progress
+          command -v python3 || printf '#!/bin/sh\nexec python "$@"\n' > /usr/bin/python3
+      - id: build
+        run: make
+      - id: test
+        run: make test-exe-resources
+      - id: package
+        run: make zip
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: Burgherr-windows-x64
+          path: build/Burgherr-*-windows-x64.zip
+          if-no-files-found: error
+
+  windows-acceptance:
+    needs: windows
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - id: download
+        uses: actions/download-artifact@v8
+        with:
+          name: Burgherr-windows-x64
+      - id: tools
+        run: command -v python3 || printf '#!/bin/sh\nexec python "$@"\n' > /usr/bin/python3
+      - id: install
+        run: |
+          powershell.exe -NoProfile -Command "Expand-Archive -Path '$(ls Burgherr-*-windows-x64.zip)' -DestinationPath '$(cygpath -w "$HOME/Apps")'"
+          echo "BURGHERR_PROFILE=$(cygpath -m "$GITHUB_WORKSPACE/profile")" >> "$GITHUB_ENV"
+      - id: launch
+        timeout-minutes: 2
+        run: test "$(test/page-title.sh ~/Apps/Burgherr/Burgherr.exe 'data:text/html,<title>result:ok</title>')" = ok
+      - id: verify
+        run: test -d "$BURGHERR_PROFILE"
+      - id: sandbox-read-access
+        timeout-minutes: 2
+        run: test/windows/sandbox-read-access.sh ~/Apps/Burgherr/Burgherr.exe
+      - id: gpu-preference
+        timeout-minutes: 2
+        run: test/windows/gpu-preference.sh ~/Apps/Burgherr/Burgherr.exe
+      - id: reload-game
+        timeout-minutes: 2
+        run: test/windows/reload-game.sh ~/Apps/Burgherr/Burgherr.exe '^r'
+
   release:
-    needs: [commit, acceptance]
+    needs: [commit, acceptance, windows-acceptance]
     if: github.ref == 'refs/heads/main' && needs.commit.outputs.untagged == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -128,6 +192,10 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: Burgherr
+      - id: download-windows
+        uses: actions/download-artifact@v8
+        with:
+          name: Burgherr-windows-x64
       - id: publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -136,4 +204,5 @@ jobs:
           gh release create "v${{ needs.commit.outputs.version }}" \
             --target "${{ github.sha }}" \
             --generate-notes \
-            "Burgherr-${{ needs.commit.outputs.version }}.zip"
+            "Burgherr-${{ needs.commit.outputs.version }}.zip" \
+            "Burgherr-${{ needs.commit.outputs.version }}-windows-x64.zip"

@@ -7,7 +7,7 @@
     March of Brandenburg
   </p>
   <p>
-    <i>A macOS wrapper app that opens <a href="https://burgherrgame.com/">Burgherr</a> ensuring the best possible GPU setting.</i>
+    <i>A macOS and Windows wrapper app that opens <a href="https://burgherrgame.com/">Burgherr</a> ensuring the best possible GPU setting.</i>
   </p>
 </div>
 
@@ -15,7 +15,7 @@
 
 ## The issue
 
-On a Mac with both an integrated and a discrete GPU, Chrome renders WebGL and WebGPU on the integrated GPU by default, and the display stays on the integrated GPU too. The game runs on the slower GPU.
+On a Mac with both an integrated and a discrete GPU, Chrome renders WebGL and WebGPU on the integrated GPU by default, and the display stays on the integrated GPU too. The game runs on the slower GPU. Windows laptops with two GPUs also give browsers the integrated GPU by default.
 
 ## Usage
 
@@ -34,11 +34,18 @@ Alternatively, remove the quarantine attribute from the terminal:
 xattr -dr com.apple.quarantine /Applications/Burgherr.app
 ```
 
+### Windows
+
+1. Download `Burgherr-<version>-windows-x64.zip`, unzip it and move the `Burgherr` folder where you want to keep it.
+2. Open `Burgherr.exe`. The app is not signed, so Windows shows **Windows protected your PC**. Click **More info**, then **Run anyway**.
+
 ## The fix
 
 - Embeds Chromium through [CEF](https://github.com/chromiumembedded/cef), with its own profile in `~/Library/Application Support/Burgherr/CEF`.
 - Starts Chromium with `--force_high_performance_gpu` and `--use-webgpu-power-preference=force-high-performance`, so WebGL and WebGPU use the discrete GPU even when the page asks for low power.
 - Requests an OpenGL pixel format without offline renderers at launch. This makes macOS switch the display to the discrete GPU. macOS can switch back when the app exits.
+- On Windows, sets the app to **High performance** in `HKCU\Software\Microsoft\DirectX\UserGpuPreferences`, the value that **Settings → Display → Graphics** writes. The profile is in `%LOCALAPPDATA%\Burgherr\CEF`.
+- On Windows, runs with the Chromium sandbox and grants `ALL RESTRICTED APPLICATION PACKAGES` read access to the app folder at launch, which the sandboxed processes need.
 
 ## Development
 
@@ -51,3 +58,5 @@ xattr -dr com.apple.quarantine /Applications/Burgherr.app
 | `make bump`      | Bump the patch version in `Info.plist`, `PART=minor` or `PART=major` for the others |
 | `make test`      | Check the GPU, the architectures, the signature, the menu, fullscreen and the bump  |
 | `make clean`     | Remove `build/`                                                                     |
+
+On Windows, `make` builds `build/windows64/Release/Burgherr.exe` and `make zip` packages `build/Burgherr-<version>-windows-x64.zip`. It needs Visual Studio 2022 with the C++ workload, CMake, Git Bash, GNU make and `python3` on the `PATH`. `make test` checks the launch, the sandbox folder access, the GPU preference, the executable resources, the GPU, Reload Game and fullscreen.
