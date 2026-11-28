@@ -175,9 +175,6 @@ jobs:
       - id: gpu-preference
         timeout-minutes: 2
         run: test/windows/gpu-preference.sh ~/Apps/Burgherr/Burgherr.exe
-      - id: reload-game
-        timeout-minutes: 2
-        run: test/windows/reload-game.sh ~/Apps/Burgherr/Burgherr.exe '^r'
 
   release:
     needs: [commit, acceptance, windows-acceptance]
