@@ -13,7 +13,8 @@ BurgherrHandler* g_instance = nullptr;
 
 }  // namespace
 
-BurgherrHandler::BurgherrHandler() {
+BurgherrHandler::BurgherrHandler(const std::string& start_url)
+    : start_url_(start_url) {
   g_instance = this;
 }
 
@@ -64,4 +65,15 @@ void BurgherrHandler::CloseAllBrowsers() {
   for (const auto& browser : browsers_) {
     browser->GetHost()->CloseBrowser(false);
   }
+}
+
+void BurgherrHandler::LoadStartPage() {
+  if (!CefCurrentlyOn(TID_UI)) {
+    CefPostTask(TID_UI, base::BindOnce(&BurgherrHandler::LoadStartPage, this));
+    return;
+  }
+  if (browsers_.empty()) {
+    return;
+  }
+  browsers_.front()->GetMainFrame()->LoadURL(start_url_);
 }

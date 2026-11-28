@@ -33,7 +33,7 @@ CEF_DIR := $(BUILD_DIR)/cef/$(CEF_VERSION)
 SOURCES := CMakeLists.txt Info.plist helper-Info.plist $(wildcard src/*.h src/*.cc src/mac/*)
 PLATFORM_APP_BINARIES := $(PLATFORMS:%=$(BUILD_DIR)/%/Release/$(APP_NAME).app/Contents/MacOS/$(APP_NAME))
 
-.PHONY: all zip install uninstall test test-display-gpu test-webgl-gpu test-webgpu-gpu test-architectures test-signature test-bluetooth-usage-description clean
+.PHONY: all zip install uninstall test test-display-gpu test-webgl-gpu test-webgpu-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game clean
 
 all: $(APP_BINARY)
 
@@ -96,7 +96,7 @@ $(INSTALLED_APP): $(APP_BINARY)
 uninstall:
 	rm -rf $(INSTALLED_APP)
 
-test: test-webgl-gpu test-webgpu-gpu test-display-gpu test-architectures test-signature test-bluetooth-usage-description
+test: test-webgl-gpu test-webgpu-gpu test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game
 
 test-display-gpu: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) $(APP_BINARY) --url=about:blank > /dev/null 2>&1 & app=$$!; \
@@ -130,6 +130,10 @@ test-signature: $(APP_BINARY)
 test-bluetooth-usage-description: $(APP_BINARY)
 	@description=$$(plutil -extract NSBluetoothAlwaysUsageDescription raw $(APP)/Contents/Info.plist) || { echo "expected NSBluetoothAlwaysUsageDescription, macOS kills the app when Chromium reads Bluetooth devices"; exit 1; }; \
 	echo "Bluetooth usage description: $$description"
+
+test-reload-game: $(APP_BINARY)
+	@page=$$(BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) file://$(CURDIR)/test/start.html) || exit 1; \
+	echo "Reload Game: $$page"
 
 clean:
 	rm -rf $(BUILD_DIR)

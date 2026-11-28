@@ -2,12 +2,13 @@
 #define BURGHERR_HANDLER_H_
 
 #include <list>
+#include <string>
 
 #include "include/cef_client.h"
 
 class BurgherrHandler : public CefClient, public CefLifeSpanHandler {
  public:
-  BurgherrHandler();
+  explicit BurgherrHandler(const std::string& start_url);
   ~BurgherrHandler() override;
 
   static BurgherrHandler* GetInstance();
@@ -19,8 +20,10 @@ class BurgherrHandler : public CefClient, public CefLifeSpanHandler {
 
   void ShowMainWindow();
   void CloseAllBrowsers();
+  void LoadStartPage();
 
  private:
+  const std::string start_url_;
   std::list<CefRefPtr<CefBrowser>> browsers_;
 
   IMPLEMENT_REFCOUNTING(BurgherrHandler);

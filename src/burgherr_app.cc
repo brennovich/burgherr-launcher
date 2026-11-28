@@ -96,7 +96,7 @@ void BurgherrApp::OnContextInitialized() {
   }
 
   CefRefPtr<CefBrowserView> browser_view = CefBrowserView::CreateBrowserView(
-      new BurgherrHandler, url, CefBrowserSettings(), nullptr, nullptr,
+      new BurgherrHandler(url), url, CefBrowserSettings(), nullptr, nullptr,
       new BurgherrBrowserViewDelegate);
   CefWindow::CreateTopLevelWindow(new BurgherrWindowDelegate(browser_view));
 }

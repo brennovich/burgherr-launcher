@@ -1,0 +1,10 @@
+<!doctype html>
+<title>start</title>
+<script>
+  if (sessionStorage.getItem("left")) {
+    document.title = "result:start";
+  } else {
+    sessionStorage.setItem("left", "1");
+    location.replace("elsewhere.html");
+  }
+</script>

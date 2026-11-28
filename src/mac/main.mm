@@ -39,6 +39,7 @@
 
 @interface BurgherrAppDelegate : NSObject <NSApplicationDelegate>
 - (void)createMainMenu:(id)object;
+- (void)reloadGame:(id)sender;
 @end
 
 @implementation BurgherrAppDelegate
@@ -72,6 +73,9 @@
       setSubmenu:editMenu];
 
   NSMenu* viewMenu = [[NSMenu alloc] initWithTitle:@"View"];
+  [viewMenu addItemWithTitle:@"Reload Game"
+                      action:@selector(reloadGame:)
+               keyEquivalent:@"r"];
   NSMenuItem* fullScreen =
       [viewMenu addItemWithTitle:@"Enter Full Screen"
                           action:@selector(toggleFullScreen:)
@@ -82,6 +86,12 @@
       setSubmenu:viewMenu];
 
   NSApp.mainMenu = mainMenu;
+}
+
+- (void)reloadGame:(id)sender {
+  if (BurgherrHandler* handler = BurgherrHandler::GetInstance()) {
+    handler->LoadStartPage();
+  }
 }
 
 - (NSApplicationTerminateReply)applicationShouldTerminate:

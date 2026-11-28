@@ -111,6 +111,9 @@ jobs:
         run: test "$(test/page-title.sh ~/Applications/Burgherr.app/Contents/MacOS/Burgherr 'data:text/html,<title>result:ok</title>')" = ok
       - id: verify
         run: test -d "$BURGHERR_PROFILE"
+      - id: reload-game
+        timeout-minutes: 2
+        run: test "$(test/reload-game.sh ~/Applications/Burgherr.app/Contents/MacOS/Burgherr "file://$GITHUB_WORKSPACE/test/start.html")" = "start page"
 
   release:
     needs: [commit, acceptance]
