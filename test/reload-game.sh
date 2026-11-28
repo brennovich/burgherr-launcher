@@ -1,7 +1,7 @@
 #!/bin/sh
 app=$1
-url=$2
-port=${3:-9223}
+url="file://$(cd "$(dirname "$0")" && pwd)/fixtures/start.html"
+port=${2:-9223}
 "$app" --url="$url" --remote-debugging-port="$port" > /dev/null 2>&1 &
 pid=$!
 trap 'kill $pid 2> /dev/null; wait $pid 2> /dev/null' EXIT
@@ -24,4 +24,4 @@ wait_for_title() {
 wait_for_title elsewhere
 osascript -e "tell application \"System Events\" to click menu item \"Reload Game\" of menu \"View\" of menu bar 1 of (first process whose unix id is $pid)" > /dev/null || exit 1
 wait_for_title result:start
-echo "start page"
+echo "Reload Game: start page"

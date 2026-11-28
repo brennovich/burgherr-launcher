@@ -1,7 +1,7 @@
 #!/bin/sh
 app=$1
-url=$2
-port=${3:-9224}
+url="file://$(cd "$(dirname "$0")" && pwd)/fixtures/fullscreen.html"
+port=${2:-9224}
 "$app" --url="$url" --remote-debugging-port="$port" > /dev/null 2>&1 &
 pid=$!
 trap 'kill $pid 2> /dev/null; wait $pid 2> /dev/null' EXIT
@@ -35,4 +35,4 @@ wait_for window_fullscreen true
 press_key
 wait_for page_title exited
 wait_for window_fullscreen false
-echo "window follows the page"
+echo "Fullscreen: window follows the page"

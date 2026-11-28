@@ -99,45 +99,28 @@ uninstall:
 test: test-webgl-gpu test-webgpu-gpu test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen
 
 test-display-gpu: $(APP_BINARY)
-	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) $(APP_BINARY) --url=about:blank > /dev/null 2>&1 & app=$$!; \
-	sleep 5; \
-	display=$$(system_profiler SPDisplaysDataType | awk '/Chipset Model/ {gpu = $$0} /Main Display/ {print gpu; exit}'); \
-	kill $$app; wait $$app; \
-	echo "Display GPU:$${display#*:}"; \
-	case "$$display" in *"$(EXPECTED_GPU)"*) ;; *) echo "expected display on $(EXPECTED_GPU) GPU"; exit 1;; esac
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/display-gpu.sh $(APP_BINARY) $(EXPECTED_GPU)
 
 test-webgl-gpu: $(APP_BINARY)
-	@renderer=$$(BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/page-title.sh $(APP_BINARY) file://$(CURDIR)/test/renderer.html); \
-	echo "WebGL renderer: $$renderer"; \
-	case "$$renderer" in *"$(EXPECTED_GPU)"*) ;; *) echo "expected $(EXPECTED_GPU) GPU"; exit 1;; esac
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/webgl-gpu.sh $(APP_BINARY) $(EXPECTED_GPU)
 
 test-webgpu-gpu: $(APP_BINARY)
-	@adapter=$$(BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/page-title.sh $(APP_BINARY) file://$(CURDIR)/test/webgpu-adapter.html); \
-	echo "WebGPU adapter: $$adapter"; \
-	case "$$adapter" in *"$(EXPECTED_GPU)"*) ;; *) echo "expected $(EXPECTED_GPU) GPU"; exit 1;; esac
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/webgpu-gpu.sh $(APP_BINARY) $(EXPECTED_GPU)
 
 test-architectures: $(APP_BINARY)
-	@thin=$$(find $(APP) -type f -exec sh -c 'for file; do lipo -info "$$file" > /dev/null 2>&1 && ! lipo "$$file" -verify_arch $(ARCHS) && echo "$$file: $$(lipo -archs "$$file")"; done; true' _ {} +); \
-	[ -z "$$thin" ] || { echo "$$thin"; echo "expected $(ARCHS)"; exit 1; }; \
-	echo "Mach-O architectures: $(ARCHS)"
+	@test/architectures.sh $(APP) "$(ARCHS)"
 
 test-signature: $(APP_BINARY)
-	@codesign --verify --deep --strict $(APP) && echo "Signature: valid"
-	@authority=$$(codesign -dvv $(APP) 2>&1 | sed -n 's/^Authority=//p' | head -1); \
-	[ "$(SIGN_IDENTITY)" = - ] || [ -n "$$authority" ] || { echo "expected signature by $(SIGN_IDENTITY), found ad-hoc"; exit 1; }; \
-	echo "Signature authority: $${authority:-ad-hoc}"
+	@test/signature.sh $(APP) "$(SIGN_IDENTITY)"
 
 test-bluetooth-usage-description: $(APP_BINARY)
-	@description=$$(plutil -extract NSBluetoothAlwaysUsageDescription raw $(APP)/Contents/Info.plist) || { echo "expected NSBluetoothAlwaysUsageDescription, macOS kills the app when Chromium reads Bluetooth devices"; exit 1; }; \
-	echo "Bluetooth usage description: $$description"
+	@test/bluetooth-usage-description.sh $(APP)
 
 test-reload-game: $(APP_BINARY)
-	@page=$$(BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) file://$(CURDIR)/test/start.html) || exit 1; \
-	echo "Reload Game: $$page"
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY)
 
 test-fullscreen: $(APP_BINARY)
-	@result=$$(BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/fullscreen.sh $(APP_BINARY) file://$(CURDIR)/test/fullscreen.html) || exit 1; \
-	echo "Fullscreen: $$result"
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/fullscreen.sh $(APP_BINARY)
 
 clean:
 	rm -rf $(BUILD_DIR)

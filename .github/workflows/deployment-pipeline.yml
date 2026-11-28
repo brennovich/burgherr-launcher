@@ -113,7 +113,7 @@ jobs:
         run: test -d "$BURGHERR_PROFILE"
       - id: reload-game
         timeout-minutes: 2
-        run: test "$(test/reload-game.sh ~/Applications/Burgherr.app/Contents/MacOS/Burgherr "file://$GITHUB_WORKSPACE/test/start.html")" = "start page"
+        run: test/reload-game.sh ~/Applications/Burgherr.app/Contents/MacOS/Burgherr
 
   release:
     needs: [commit, acceptance]
