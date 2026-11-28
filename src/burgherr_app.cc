@@ -30,9 +30,9 @@ class BurgherrWindowDelegate : public CefWindowDelegate {
     window->SetTitle(BURGHERR_NAME);
     window->AddChildView(browser_view_);
 #if defined(OS_WIN)
-    CefRefPtr<CefImage> icon = LoadWindowIcon();
-    window->SetWindowIcon(icon);
-    window->SetWindowAppIcon(icon);
+    // CEF ignores a window icon that is not 16 DIP wide.
+    window->SetWindowIcon(LoadWindowIcon(16));
+    window->SetWindowAppIcon(LoadWindowIcon(256));
     window->SetAccelerator(kReloadGameCtrlR, 'R', false, true, false, true);
     window->SetAccelerator(kReloadGameF5, VK_F5, false, false, false, true);
     window->SetAccelerator(kToggleFullscreen, VK_F11, false, false, false,
