@@ -1,0 +1,82 @@
+name: deployment-pipeline
+
+on:
+  push:
+    paths-ignore:
+      - '**.md'
+
+jobs:
+  commit:
+    runs-on: macos-15-intel
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      untagged: ${{ steps.version.outputs.untagged }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: version
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+            echo "untagged=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "untagged=true" >> "$GITHUB_OUTPUT"
+          fi
+      - id: build
+        run: make
+      - id: test
+        run: make test-quit-confirmation
+      - id: package
+        run: make zip
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: Burgherr
+          path: build/Burgherr-${{ steps.version.outputs.version }}.zip
+          if-no-files-found: error
+
+  acceptance:
+    needs: commit
+    runs-on: macos-15-intel
+    env:
+      BURGHERR_PROFILE: ${{ github.workspace }}/profile
+    steps:
+      - id: download
+        uses: actions/download-artifact@v8
+        with:
+          name: Burgherr
+      - id: install
+        run: |
+          mkdir -p ~/Applications
+          ditto -x -k Burgherr-${{ needs.commit.outputs.version }}.zip ~/Applications
+      - id: launch
+        run: open -W -a ~/Applications/Burgherr.app --env BURGHERR_PROFILE="$BURGHERR_PROFILE" --args --headless=new --dump-dom about:blank
+      - id: verify
+        run: |
+          test -f "$BURGHERR_PROFILE/Last Version"
+          test "$(plutil -extract browser.confirm_to_quit raw "$BURGHERR_PROFILE/Local State")" = false
+
+  release:
+    needs: [commit, acceptance]
+    if: github.ref == 'refs/heads/main' && needs.commit.outputs.untagged == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+    steps:
+      - id: download
+        uses: actions/download-artifact@v8
+        with:
+          name: Burgherr
+      - id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "v${{ needs.commit.outputs.version }}" \
+            --target "${{ github.sha }}" \
+            --generate-notes \
+            "Burgherr-${{ needs.commit.outputs.version }}.zip"

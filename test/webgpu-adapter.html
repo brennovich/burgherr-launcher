@@ -1,0 +1,4 @@
+<!doctype html><body><script type="module">
+const adapter = navigator.gpu && await navigator.gpu.requestAdapter({powerPreference: 'low-power'});
+document.body.textContent = adapter ? `${adapter.info.vendor.toUpperCase()} ${adapter.info.architecture}` : 'no-webgpu';
+</script></body>
