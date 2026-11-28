@@ -59,4 +59,4 @@ xattr -dr com.apple.quarantine /Applications/Burgherr.app
 | `make test`      | Check the GPU, the architectures, the signature, the menu, fullscreen and the bump  |
 | `make clean`     | Remove `build/`                                                                     |
 
-On Windows, `make` builds `build/windows64/Release/Burgherr.exe` and `make zip` packages `build/Burgherr-<version>-windows-x64.zip`. It needs Visual Studio 2022 with the C++ workload, CMake, Git Bash, GNU make and `python3` on the `PATH`. `make test` checks the launch, the sandbox folder access, the GPU preference, the executable resources, the GPU, Reload Game and fullscreen.
+On Windows, `make` builds `build/windows64/Release/Burgherr.exe` and `make zip` packages `build/Burgherr-<version>-windows-x64.zip`. It needs Visual Studio with the C++ workload, CMake, Git Bash, GNU make and `python3` on the `PATH`. `make test` checks the launch, the sandbox folder access, the GPU preference, the executable resources, the GPU, Reload Game and fullscreen.

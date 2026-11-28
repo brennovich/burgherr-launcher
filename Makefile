@@ -31,7 +31,7 @@ SHA1_CHECK := sha1sum -c -
 all: $(APP_BINARY)
 
 $(APP_BINARY): $(CEF_DIR)/$(PLATFORM)/cmake/FindCEF.cmake $(SOURCES) Makefile $(WINDOWS_ICON) $(RCEDIT)
-	cmake -S . -B $(BUILD_DIR)/$(PLATFORM) -G "Visual Studio 17 2022" -A x64 \
+	cmake -S . -B $(BUILD_DIR)/$(PLATFORM) -A x64 \
 		-DPROJECT_ARCH=x86_64 \
 		-DCEF_ROOT=$(ROOT)/$(CEF_DIR)/$(PLATFORM) \
 		-DAPP_NAME=$(APP_NAME) \
