@@ -14,12 +14,12 @@ $handle = [BurgherrIcon]::SendMessage($window, $WM_GETICON, [IntPtr]$Kind, [IntP
 if ($handle -eq [IntPtr]::Zero) { 'none'; exit }
 $size = 16
 $actual = New-Object System.Drawing.Bitmap ([System.Drawing.Icon]::FromHandle($handle).ToBitmap()), $size, $size
-$expected = New-Object System.Drawing.Bitmap ([System.Drawing.Image]::FromFile($Expected)), $size, $size
+$reference = New-Object System.Drawing.Bitmap ([System.Drawing.Image]::FromFile($Expected)), $size, $size
 $difference = 0
 for ($x = 0; $x -lt $size; $x++) {
   for ($y = 0; $y -lt $size; $y++) {
     $a = $actual.GetPixel($x, $y)
-    $e = $expected.GetPixel($x, $y)
+    $e = $reference.GetPixel($x, $y)
     $difference += [Math]::Abs($a.R * $a.A - $e.R * $e.A) + [Math]::Abs($a.G * $a.A - $e.G * $e.A) + [Math]::Abs($a.B * $a.A - $e.B * $e.A)
   }
 }
