@@ -1,4 +1,4 @@
-param([int]$ProcessId, [int]$Kind, [string]$Expected)
+param([int]$ProcessId, [int]$Kind, [string]$Expected, [string]$Save)
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
 using System;
@@ -13,8 +13,14 @@ $window = (Get-Process -Id $ProcessId).MainWindowHandle
 $handle = [BurgherrIcon]::SendMessage($window, $WM_GETICON, [IntPtr]$Kind, [IntPtr]::Zero)
 if ($handle -eq [IntPtr]::Zero) { 'none'; exit }
 $size = 16
-$actual = New-Object System.Drawing.Bitmap ([System.Drawing.Icon]::FromHandle($handle).ToBitmap()), $size, $size
+$source = [System.Drawing.Icon]::FromHandle($handle).ToBitmap()
+$actual = New-Object System.Drawing.Bitmap $source, $size, $size
 $reference = New-Object System.Drawing.Bitmap ([System.Drawing.Image]::FromFile($Expected)), $size, $size
+if ($Save) {
+  $source.Save("$Save-source.png")
+  $actual.Save("$Save-actual.png")
+  $reference.Save("$Save-reference.png")
+}
 $difference = 0
 for ($x = 0; $x -lt $size; $x++) {
   for ($y = 0; $y -lt $size; $y++) {

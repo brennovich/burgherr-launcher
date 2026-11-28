@@ -13,8 +13,12 @@ until curl -fs "http://127.0.0.1:$port/json/list" | grep -q 'result:ok'; do
 	sleep 0.5
 done
 winpid=$(cat /proc/$pid/winpid)
+if [ -n "$ICON_OUTPUT" ]; then
+	mkdir -p "$(cygpath -u "$ICON_OUTPUT")"
+	output=$(cygpath -w "$ICON_OUTPUT")
+fi
 for kind in 0:title-bar 1:taskbar; do
-	difference=$(powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$dir/windows/window-icon.ps1" -ProcessId "$winpid" -Kind "${kind%%:*}" -Expected "$expected" | tr -d '\r')
+	difference=$(powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$dir/windows/window-icon.ps1" -ProcessId "$winpid" -Kind "${kind%%:*}" -Expected "$expected" ${output:+-Save "$output\\${kind#*:}"} | tr -d '\r')
 	case "$difference" in
 		none|'') echo "expected a ${kind#*:} icon, found none"; exit 1;;
 	esac
