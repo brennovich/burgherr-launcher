@@ -18,7 +18,7 @@ On a Mac with both an integrated and a discrete GPU, Chrome renders WebGL and We
 
 Download the latest version of the launcher from the [Releases](https://github.com/brennovich/burgherr-launcher/releases/latest) page.
 
-The app is not signed, so macOS blocks it the first time you open it. To allow it:
+The app is signed but not notarized, so macOS blocks it the first time you open it. To allow it:
 
 1. Unzip it and move `Burgherr.app` to `/Applications` or `~/Applications`.
 2. Open it. macOS shows a warning that it can't verify the app; close the warning.
@@ -49,3 +49,7 @@ xattr -dr com.apple.quarantine /Applications/Burgherr.app
 | `make clean`     | Remove `build/`                                                 |
 
 Requires Xcode and CMake 3.21 or later. The first build downloads CEF into `build/cef/`. `make test` needs automatic graphics switching and Burgherr closed, otherwise the display test passes without the app. macOS keeps a `gpuswitch` setting per power source (`pmset -g custom`), so run it on the one set to `2`, often battery power.
+
+`make` signs the app ad-hoc. To sign with a certificate, pass one of the identities listed by `security find-identity -v -p codesigning`, e.g. `make SIGN_IDENTITY=<SHA-1>`. An ad-hoc signature changes on every build, so the keychain asks again for access to `Chromium Safe Storage` after each one. A certificate keeps the same identity, so **Always Allow** lasts across builds. `make` doesn't re-sign when only `SIGN_IDENTITY` changes, so remove `build/Burgherr.app` first.
+
+The pipeline signs with the certificate in the `MACOS_SIGNING_P12` secret, a base64-encoded `.p12` whose password is in `MACOS_SIGNING_P12_PASSWORD`.
