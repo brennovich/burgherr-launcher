@@ -26,7 +26,7 @@ RCEDIT := $(BUILD_DIR)/rcedit/$(RCEDIT_VERSION)/rcedit-x64.exe
 SOURCES := CMakeLists.txt Info.plist $(wildcard src/*.h src/*.cc src/win/*)
 SHA1_CHECK := sha1sum -c -
 
-.PHONY: all zip test test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-reload-game test-fullscreen clean
+.PHONY: all zip test test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-window-icon test-webgl-gpu test-webgpu-gpu test-reload-game test-fullscreen clean
 
 all: $(APP_BINARY)
 
@@ -66,7 +66,7 @@ $(ZIP): $(APP_BINARY)
 	rm -f $(PACKAGE)/*.exp $(PACKAGE)/*.lib $(PACKAGE)/*.pdb
 	powershell.exe -NoProfile -Command "Compress-Archive -Path '$(PACKAGE)' -DestinationPath '$@'"
 
-test: test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-reload-game test-fullscreen
+test: test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-window-icon test-webgl-gpu test-webgpu-gpu test-reload-game test-fullscreen
 
 test-launch: $(APP_BINARY)
 	@rm -rf $(TEST_PROFILE)
@@ -82,6 +82,9 @@ test-gpu-preference: $(APP_BINARY)
 
 test-exe-resources: $(APP_BINARY)
 	@test/windows/exe-resources.sh $(APP_BINARY) $(APP_NAME) $(VERSION)
+
+test-window-icon: $(APP_BINARY)
+	@BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/windows/window-icon.sh $(APP_BINARY)
 
 test-reload-game: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/windows/reload-game.sh $(APP_BINARY) '^r'

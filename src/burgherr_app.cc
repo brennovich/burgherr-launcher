@@ -8,6 +8,10 @@
 #include "include/wrapper/cef_helpers.h"
 #include "src/burgherr_handler.h"
 
+#if defined(OS_WIN)
+#include "src/win/window_icon.h"
+#endif
+
 namespace {
 
 #if defined(OS_WIN)
@@ -26,6 +30,9 @@ class BurgherrWindowDelegate : public CefWindowDelegate {
     window->SetTitle(BURGHERR_NAME);
     window->AddChildView(browser_view_);
 #if defined(OS_WIN)
+    CefRefPtr<CefImage> icon = LoadWindowIcon();
+    window->SetWindowIcon(icon);
+    window->SetWindowAppIcon(icon);
     window->SetAccelerator(kReloadGameCtrlR, 'R', false, true, false, true);
     window->SetAccelerator(kReloadGameF5, VK_F5, false, false, false, true);
     window->SetAccelerator(kToggleFullscreen, VK_F11, false, false, false,

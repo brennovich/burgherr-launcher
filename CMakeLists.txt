@@ -23,7 +23,20 @@ set(SHARED_SOURCES
 if(OS_WINDOWS)
   ADD_LOGICAL_TARGET(libcef_lib "${CEF_LIB_DEBUG}" "${CEF_LIB_RELEASE}")
 
-  add_library(burgherr SHARED ${SHARED_SOURCES} src/win/main.cc)
+  set(WINDOW_ICON_RC "${CMAKE_CURRENT_BINARY_DIR}/window_icon.rc")
+  file(WRITE ${WINDOW_ICON_RC}
+    "#include \"${CMAKE_CURRENT_SOURCE_DIR}/src/win/resource.h\"\n"
+    "IDR_WINDOW_ICON RCDATA \"${CMAKE_CURRENT_SOURCE_DIR}/assets/icon.png\"\n"
+    )
+
+  add_library(burgherr SHARED
+    ${SHARED_SOURCES}
+    src/win/main.cc
+    src/win/resource.h
+    src/win/window_icon.cc
+    src/win/window_icon.h
+    ${WINDOW_ICON_RC}
+    )
   SET_LIBRARY_TARGET_PROPERTIES(burgherr)
   target_include_directories(burgherr PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
   add_dependencies(burgherr libcef_dll_wrapper)

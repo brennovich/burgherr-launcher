@@ -175,6 +175,9 @@ jobs:
       - id: gpu-preference
         timeout-minutes: 2
         run: test/windows/gpu-preference.sh ~/Apps/Burgherr/Burgherr.exe
+      - id: window-icon
+        timeout-minutes: 2
+        run: test/windows/window-icon.sh ~/Apps/Burgherr/Burgherr.exe
 
   release:
     needs: [commit, acceptance, windows-acceptance]
