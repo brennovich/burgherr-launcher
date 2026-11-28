@@ -3,11 +3,11 @@
     <img src="assets/icon.png" alt="Burgherr icon" width="128" height="128"><br>
     Burgherr: A.D. 1157
   </h3>
-  <h4>
-    <i>MARCH OF BRANDENBURG</i>
-  </h4>
   <p>
-    A macOS wrapper app that opens <a href="https://burgherrgame.com/">Burgherr</a> ensuring the best possible GPU setting.
+    March of Brandenburg
+  </p>
+  <p>
+    <i>A macOS wrapper app that opens <a href="https://burgherrgame.com/">Burgherr</a> ensuring the best possible GPU setting.</i>
   </p>
 </div>
 
