@@ -14,5 +14,18 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>@APP_VERSION@</string>
+	<key>LSEnvironment</key>
+	<dict>
+		<key>MallocNanoZone</key>
+		<string>0</string>
+	</dict>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Websites in @APP_NAME@ can ask to use Bluetooth, for example to sign in with a passkey on your phone.</string>
+	<key>NSPrincipalClass</key>
+	<string>BurgherrApplication</string>
 </dict>
 </plist>

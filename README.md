@@ -16,7 +16,7 @@ On a Mac with both an integrated and a discrete GPU, Chrome renders WebGL and We
 
 ## Usage
 
-Requires [Google Chrome](https://www.google.com/chrome/) installed in `/Applications`. Download the latest version of the launcher from the [Releases](https://github.com/brennovich/burgherr-launcher/releases/latest) page.
+Download the latest version of the launcher from the [Releases](https://github.com/brennovich/burgherr-launcher/releases/latest) page.
 
 The app is not signed, so macOS blocks it the first time you open it. To allow it:
 
@@ -33,8 +33,9 @@ xattr -dr com.apple.quarantine /Applications/Burgherr.app
 
 ## The fix
 
-- Starts Chrome in app mode with its own profile and the flags `--force_high_performance_gpu` and `--use-webgpu-power-preference=force-high-performance`, so WebGL and WebGPU use the discrete GPU even when the page asks for low power.
-- Runs `hold-discrete-gpu`, a small helper that requests an OpenGL pixel format without offline renderers. This makes macOS switch the display to the discrete GPU. The helper exits when Chrome exits, and macOS can switch back.
+- Embeds Chromium through [CEF](https://github.com/chromiumembedded/cef), with its own profile in `~/Library/Application Support/Burgherr/CEF`.
+- Starts Chromium with `--force_high_performance_gpu` and `--use-webgpu-power-preference=force-high-performance`, so WebGL and WebGPU use the discrete GPU even when the page asks for low power.
+- Requests an OpenGL pixel format without offline renderers at launch. This makes macOS switch the display to the discrete GPU. macOS can switch back when the app exits.
 
 ## Development
 
@@ -44,7 +45,7 @@ xattr -dr com.apple.quarantine /Applications/Burgherr.app
 | `make zip`       | Package the app into `build/Burgherr-<version>.zip`             |
 | `make install`   | Copy the app to `~/Applications`                                |
 | `make uninstall` | Remove the app from `~/Applications`                            |
-| `make test`      | Check that WebGL, WebGPU and the display use the AMD GPU        |
+| `make test`      | Check the GPU, the architectures and the signature of the app   |
 | `make clean`     | Remove `build/`                                                 |
 
-Requires Google Chrome in `/Applications` and the Xcode command line tools.
+Requires Xcode and CMake 3.21 or later. The first build downloads CEF into `build/cef/`. `make test` needs automatic graphics switching and Burgherr closed, otherwise the display test passes without the app. macOS keeps a `gpuswitch` setting per power source (`pmset -g custom`), so run it on the one set to `2`, often battery power.

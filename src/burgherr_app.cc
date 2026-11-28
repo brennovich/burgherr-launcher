@@ -1,0 +1,106 @@
+#include "src/burgherr_app.h"
+
+#include <string>
+
+#include "include/cef_command_line.h"
+#include "include/views/cef_browser_view.h"
+#include "include/views/cef_window.h"
+#include "include/wrapper/cef_helpers.h"
+#include "src/burgherr_handler.h"
+
+namespace {
+
+class BurgherrWindowDelegate : public CefWindowDelegate {
+ public:
+  explicit BurgherrWindowDelegate(CefRefPtr<CefBrowserView> browser_view)
+      : browser_view_(browser_view) {}
+
+  BurgherrWindowDelegate(const BurgherrWindowDelegate&) = delete;
+  BurgherrWindowDelegate& operator=(const BurgherrWindowDelegate&) = delete;
+
+  void OnWindowCreated(CefRefPtr<CefWindow> window) override {
+    window->SetTitle(BURGHERR_NAME);
+    window->AddChildView(browser_view_);
+    window->Show();
+  }
+
+  void OnWindowDestroyed(CefRefPtr<CefWindow> window) override {
+    browser_view_ = nullptr;
+  }
+
+  bool CanClose(CefRefPtr<CefWindow> window) override {
+    CefRefPtr<CefBrowser> browser = browser_view_->GetBrowser();
+    return !browser || browser->GetHost()->TryCloseBrowser();
+  }
+
+  CefSize GetPreferredSize(CefRefPtr<CefView> view) override {
+    return CefSize(1280, 800);
+  }
+
+  cef_runtime_style_t GetWindowRuntimeStyle() override {
+    return CEF_RUNTIME_STYLE_ALLOY;
+  }
+
+ private:
+  CefRefPtr<CefBrowserView> browser_view_;
+
+  IMPLEMENT_REFCOUNTING(BurgherrWindowDelegate);
+};
+
+class BurgherrBrowserViewDelegate : public CefBrowserViewDelegate {
+ public:
+  BurgherrBrowserViewDelegate() = default;
+
+  BurgherrBrowserViewDelegate(const BurgherrBrowserViewDelegate&) = delete;
+  BurgherrBrowserViewDelegate& operator=(const BurgherrBrowserViewDelegate&) =
+      delete;
+
+  bool OnPopupBrowserViewCreated(CefRefPtr<CefBrowserView> browser_view,
+                                 CefRefPtr<CefBrowserView> popup_browser_view,
+                                 bool is_devtools) override {
+    CefWindow::CreateTopLevelWindow(
+        new BurgherrWindowDelegate(popup_browser_view));
+    return true;
+  }
+
+  cef_runtime_style_t GetBrowserRuntimeStyle() override {
+    return CEF_RUNTIME_STYLE_ALLOY;
+  }
+
+ private:
+  IMPLEMENT_REFCOUNTING(BurgherrBrowserViewDelegate);
+};
+
+}  // namespace
+
+BurgherrApp::BurgherrApp() = default;
+
+void BurgherrApp::OnBeforeCommandLineProcessing(
+    const CefString& process_type,
+    CefRefPtr<CefCommandLine> command_line) {
+  if (!process_type.empty()) {
+    return;
+  }
+  command_line->AppendSwitch("force_high_performance_gpu");
+  command_line->AppendSwitchWithValue("use-webgpu-power-preference",
+                                      "force-high-performance");
+}
+
+void BurgherrApp::OnContextInitialized() {
+  CEF_REQUIRE_UI_THREAD();
+
+  std::string url =
+      CefCommandLine::GetGlobalCommandLine()->GetSwitchValue("url");
+  if (url.empty()) {
+    url = BURGHERR_URL;
+  }
+
+  CefRefPtr<CefBrowserView> browser_view = CefBrowserView::CreateBrowserView(
+      new BurgherrHandler, url, CefBrowserSettings(), nullptr, nullptr,
+      new BurgherrBrowserViewDelegate);
+  CefWindow::CreateTopLevelWindow(new BurgherrWindowDelegate(browser_view));
+}
+
+CefRefPtr<CefClient> BurgherrApp::GetDefaultClient() {
+  return BurgherrHandler::GetInstance();
+}

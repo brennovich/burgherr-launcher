@@ -1,0 +1,67 @@
+#include "src/burgherr_handler.h"
+
+#include "include/base/cef_callback.h"
+#include "include/cef_app.h"
+#include "include/views/cef_browser_view.h"
+#include "include/views/cef_window.h"
+#include "include/wrapper/cef_closure_task.h"
+#include "include/wrapper/cef_helpers.h"
+
+namespace {
+
+BurgherrHandler* g_instance = nullptr;
+
+}  // namespace
+
+BurgherrHandler::BurgherrHandler() {
+  g_instance = this;
+}
+
+BurgherrHandler::~BurgherrHandler() {
+  g_instance = nullptr;
+}
+
+BurgherrHandler* BurgherrHandler::GetInstance() {
+  return g_instance;
+}
+
+void BurgherrHandler::OnAfterCreated(CefRefPtr<CefBrowser> browser) {
+  CEF_REQUIRE_UI_THREAD();
+  browsers_.push_back(browser);
+}
+
+void BurgherrHandler::OnBeforeClose(CefRefPtr<CefBrowser> browser) {
+  CEF_REQUIRE_UI_THREAD();
+  browsers_.remove_if([&browser](const CefRefPtr<CefBrowser>& candidate) {
+    return candidate->IsSame(browser);
+  });
+  if (browsers_.empty()) {
+    CefQuitMessageLoop();
+  }
+}
+
+void BurgherrHandler::ShowMainWindow() {
+  if (!CefCurrentlyOn(TID_UI)) {
+    CefPostTask(TID_UI, base::BindOnce(&BurgherrHandler::ShowMainWindow, this));
+    return;
+  }
+  if (browsers_.empty()) {
+    return;
+  }
+  if (auto browser_view = CefBrowserView::GetForBrowser(browsers_.front())) {
+    if (auto window = browser_view->GetWindow()) {
+      window->Show();
+    }
+  }
+}
+
+void BurgherrHandler::CloseAllBrowsers() {
+  if (!CefCurrentlyOn(TID_UI)) {
+    CefPostTask(TID_UI,
+                base::BindOnce(&BurgherrHandler::CloseAllBrowsers, this));
+    return;
+  }
+  for (const auto& browser : browsers_) {
+    browser->GetHost()->CloseBrowser(false);
+  }
+}
