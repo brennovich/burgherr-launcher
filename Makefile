@@ -56,7 +56,7 @@ $(BUILD_DIR)/%/Release/$(APP_NAME).app/Contents/MacOS/$(APP_NAME): $(CEF_DIR)/%/
 		-DAPP_NAME=$(APP_NAME) \
 		-DAPP_URL=$(URL) \
 		-DAPP_VERSION=$(VERSION)
-	cmake --build $(BUILD_DIR)/$* --parallel
+	cmake --build $(BUILD_DIR)/$* --parallel $(shell sysctl -n hw.ncpu)
 	touch $@
 
 $(APP_BINARY): $(PLATFORM_APP_BINARIES) universal.sh $(ICNS)
