@@ -21,6 +21,7 @@ INSTALLED_APP := $(INSTALL_DIR)/$(APP_NAME).app
 TEST_PROFILE := $(BUILD_DIR)/test-profile
 EXPECTED_GPU := AMD
 SIGN_IDENTITY ?= -
+PART ?= patch
 ARCHS := arm64 x86_64
 PLATFORMS := macosarm64 macosx64
 ARCH_macosarm64 := arm64
@@ -33,7 +34,7 @@ CEF_DIR := $(BUILD_DIR)/cef/$(CEF_VERSION)
 SOURCES := CMakeLists.txt Info.plist helper-Info.plist $(wildcard src/*.h src/*.cc src/mac/*)
 PLATFORM_APP_BINARIES := $(PLATFORMS:%=$(BUILD_DIR)/%/Release/$(APP_NAME).app/Contents/MacOS/$(APP_NAME))
 
-.PHONY: all zip install uninstall test test-display-gpu test-webgl-gpu test-webgpu-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen clean
+.PHONY: all zip install uninstall bump test test-display-gpu test-webgl-gpu test-webgpu-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump clean
 
 all: $(APP_BINARY)
 
@@ -96,7 +97,16 @@ $(INSTALLED_APP): $(APP_BINARY)
 uninstall:
 	rm -rf $(INSTALLED_APP)
 
-test: test-webgl-gpu test-webgpu-gpu test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen
+bump:
+	@version=$$(echo $(VERSION) | awk -F. -v part=$(PART) '\
+		part == "major" { print $$1 + 1 ".0.0"; exit } \
+		part == "minor" { print $$1 "." $$2 + 1 ".0"; exit } \
+		part == "patch" { print $$1 "." $$2 "." $$3 + 1; exit } \
+		{ exit 1 }') || { echo "expected PART=major, minor or patch, found $(PART)"; exit 1; }; \
+	plutil -replace CFBundleShortVersionString -string $$version Info.plist; \
+	echo "Version: $(VERSION) -> $$version"
+
+test: test-webgl-gpu test-webgpu-gpu test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump
 
 test-display-gpu: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/display-gpu.sh $(APP_BINARY) $(EXPECTED_GPU)
@@ -121,6 +131,9 @@ test-reload-game: $(APP_BINARY)
 
 test-fullscreen: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/fullscreen.sh $(APP_BINARY)
+
+test-bump:
+	@test/bump.sh $(CURDIR)/Makefile $(CURDIR)/Info.plist
 
 clean:
 	rm -rf $(BUILD_DIR)

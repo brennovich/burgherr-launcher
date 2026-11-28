@@ -1,8 +1,11 @@
 <div align="center">
   <h3>
     <img src="assets/icon.png" alt="Burgherr icon" width="128" height="128"><br>
-    Burgherr
+    Burgherr: A.D. 1157
   </h3>
+  <h4>
+    <i>MARCH OF BRANDENBURG</i>
+  </h4>
   <p>
     A macOS wrapper app that opens <a href="https://burgherrgame.com/">Burgherr</a> ensuring the best possible GPU setting.
   </p>
@@ -39,11 +42,12 @@ xattr -dr com.apple.quarantine /Applications/Burgherr.app
 
 ## Development
 
-| Command          | Description                                                              |
-| ---------------- | ------------------------------------------------------------------------ |
-| `make`           | Build the app into `build/`                                              |
-| `make zip`       | Package the app into `build/Burgherr-<version>.zip`                      |
-| `make install`   | Copy the app to `~/Applications`                                         |
-| `make uninstall` | Remove the app from `~/Applications`                                     |
-| `make test`      | Check the GPU, the architectures, the signature, the menu and fullscreen |
-| `make clean`     | Remove `build/`                                                          |
+| Command          | Description                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| `make`           | Build the app into `build/`                                                         |
+| `make zip`       | Package the app into `build/Burgherr-<version>.zip`                                 |
+| `make install`   | Copy the app to `~/Applications`                                                    |
+| `make uninstall` | Remove the app from `~/Applications`                                                |
+| `make bump`      | Bump the patch version in `Info.plist`, `PART=minor` or `PART=major` for the others |
+| `make test`      | Check the GPU, the architectures, the signature, the menu, fullscreen and the bump  |
+| `make clean`     | Remove `build/`                                                                     |
