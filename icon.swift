@@ -57,16 +57,6 @@ let opening = tile.insetBy(dx: borderWidth, dy: borderWidth)
 let openingCornerRadius = tileCornerRadius - borderWidth
 let openingPath = CGPath(roundedRect: opening, cornerWidth: openingCornerRadius, cornerHeight: openingCornerRadius, transform: nil)
 
-// The filled ring lies outside the opening clip, so only its shadow is drawn.
-context.saveGState()
-context.addPath(openingPath)
-context.clip()
-context.setShadow(offset: CGSize(width: 0, height: -8), blur: 24, color: NSColor.black.withAlphaComponent(0.6).cgColor)
-context.addRect(tile.insetBy(dx: -tile.width, dy: -tile.height))
-context.addPath(openingPath)
-context.fillPath(using: .evenOdd)
-context.restoreGState()
-
 context.addPath(openingPath)
 context.setLineWidth(6)
 context.setStrokeColor(NSColor.black.withAlphaComponent(0.5).cgColor)
