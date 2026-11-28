@@ -8,6 +8,11 @@ on:
 jobs:
   commit:
     runs-on: macos-15-intel
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 500M
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      HOMEBREW_NO_AUTO_UPDATE: 1
     outputs:
       version: ${{ steps.version.outputs.version }}
       untagged: ${{ steps.version.outputs.untagged }}
@@ -30,6 +35,14 @@ jobs:
         with:
           path: build/cef
           key: cef-${{ steps.version.outputs.cef }}
+      - id: ccache-install
+        run: brew install ccache
+      - id: ccache
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-${{ github.run_id }}
+          restore-keys: ccache-
       - id: signing
         env:
           P12: ${{ secrets.MACOS_SIGNING_P12 }}
@@ -49,7 +62,10 @@ jobs:
           test -n "$identity"
           echo "SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
       - id: build
-        run: make
+        run: |
+          ccache --zero-stats
+          make
+          ccache --show-stats
       - id: test
         run: make test-architectures test-signature
       - id: package
