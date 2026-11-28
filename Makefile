@@ -23,16 +23,22 @@ ICON_ARTWORK_CENTER_Y := 0.40
 INSTALLED_APP := $(INSTALL_DIR)/$(APP_NAME).app
 TEST_PROFILE := $(BUILD_DIR)/test-profile
 EXPECTED_GPU := AMD
+ARCHS := arm64 x86_64
+MACOS_MIN := 15.0
 
 SUBSTITUTE = sed -e 's|@APP_NAME@|$(APP_NAME)|g' -e 's|@URL@|$(URL)|g' -e 's|@CHROME@|$(CHROME)|g'
 
-.PHONY: all zip install uninstall test test-display-gpu test-webgl-gpu test-webgpu-gpu test-quit-confirmation clean
+.PHONY: all zip install uninstall test test-display-gpu test-webgl-gpu test-webgpu-gpu test-quit-confirmation test-architectures clean
 
 all: $(LAUNCHER) $(HOLDER) $(PLIST) $(ICNS)
 
-$(HOLDER): hold-discrete-gpu.swift
+$(BUILD_DIR)/hold-discrete-gpu-%: hold-discrete-gpu.swift Makefile
 	mkdir -p $(@D)
-	swiftc -O -suppress-warnings $< -o $@
+	swiftc -O -suppress-warnings -target $*-apple-macos$(MACOS_MIN) $< -o $@
+
+$(HOLDER): $(ARCHS:%=$(BUILD_DIR)/hold-discrete-gpu-%)
+	mkdir -p $(@D)
+	lipo -create $^ -output $@
 
 $(LAUNCHER): launcher.sh Makefile
 	mkdir -p $(@D)
@@ -71,7 +77,7 @@ $(INSTALLED_APP): $(LAUNCHER) $(HOLDER) $(PLIST) $(ICNS)
 uninstall:
 	rm -rf $(INSTALLED_APP)
 
-test: test-webgl-gpu test-webgpu-gpu test-display-gpu test-quit-confirmation
+test: test-webgl-gpu test-webgpu-gpu test-display-gpu test-quit-confirmation test-architectures
 
 test-display-gpu: $(LAUNCHER) $(HOLDER)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) $(LAUNCHER) --headless=new about:blank > /dev/null 2>&1 & chrome=$$!; \
@@ -101,6 +107,10 @@ test-quit-confirmation: $(LAUNCHER) $(HOLDER)
 		[ "$$confirm" = false ] || { echo "expected confirm to quit disabled"; exit 1; }; \
 		plutil -remove browser "$(TEST_PROFILE)/Local State"; \
 	done
+
+test-architectures: $(HOLDER)
+	@echo "$(notdir $(HOLDER)) architectures: $$(lipo -archs $<)"; \
+	lipo $< -verify_arch $(ARCHS) || { echo "expected $(ARCHS)"; exit 1; }
 
 clean:
 	rm -rf $(BUILD_DIR)

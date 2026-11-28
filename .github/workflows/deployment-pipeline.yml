@@ -26,6 +26,8 @@ jobs:
           fi
       - id: build
         run: make
+      - id: test
+        run: make test-architectures
       - id: package
         run: make zip
       - id: upload
@@ -37,7 +39,10 @@ jobs:
 
   acceptance:
     needs: commit
-    runs-on: macos-15-intel
+    strategy:
+      matrix:
+        runner: [macos-15-intel, macos-15]
+    runs-on: ${{ matrix.runner }}
     env:
       BURGHERR_PROFILE: ${{ github.workspace }}/profile
     steps:
