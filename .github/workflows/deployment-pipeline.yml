@@ -30,11 +30,22 @@ jobs:
             echo "untagged=true" >> "$GITHUB_OUTPUT"
           fi
           echo "cef=$(sed -n 's/^CEF_VERSION := //p' Makefile)" >> "$GITHUB_OUTPUT"
+          echo "icon=$({ grep '^ICON_' Makefile; cat icon.swift $(awk '/^ICON_(BACKGROUND|ARTWORK) := / { print $3 }' Makefile); } | shasum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - id: cef
         uses: actions/cache@v6
         with:
           path: build/cef
           key: cef-${{ steps.version.outputs.cef }}
+      - id: icon
+        uses: actions/cache@v6
+        with:
+          path: |
+            build/icon.png
+            build/AppIcon.icns
+          key: icon-${{ steps.version.outputs.icon }}
+      - id: icon-mtime
+        if: steps.icon.outputs.cache-hit == 'true'
+        run: touch build/icon.png build/AppIcon.icns
       - id: ccache-install
         run: brew install ccache
       - id: ccache
