@@ -13,7 +13,7 @@ CEF_DIR := $(BUILD_DIR)/cef/$(CEF_VERSION)
 ifeq ($(OS),Windows_NT)
 
 ROOT := $(shell cygpath -m '$(CURDIR)')
-VERSION := $(shell sed -n '/<key>CFBundleShortVersionString<\/key>/{n;s/.*<string>\(.*\)<\/string>.*/\1/p;}' Info.plist)
+VERSION := $(shell awk -F '[<>]' 'found { print $$3; exit } /CFBundleShortVersionString/ { found = 1 }' Info.plist)
 PLATFORM := windows64
 APP := $(BUILD_DIR)/$(PLATFORM)/Release
 APP_BINARY := $(APP)/$(APP_NAME).exe
@@ -24,6 +24,7 @@ RCEDIT_VERSION := 2.0.0
 RCEDIT_SHA1 := d210d5297a17a15deec1c19359b6f9fe1861092e
 RCEDIT := $(BUILD_DIR)/rcedit/$(RCEDIT_VERSION)/rcedit-x64.exe
 SOURCES := CMakeLists.txt Info.plist $(wildcard src/*.h src/*.cc src/win/*)
+SHA1_CHECK := sha1sum -c -
 
 .PHONY: all zip test test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-reload-game test-fullscreen clean
 
@@ -53,7 +54,7 @@ $(WINDOWS_ICON): assets/icon.png ico.py
 $(RCEDIT):
 	mkdir -p $(@D)
 	curl -fsSL -o $@.part https://github.com/electron/rcedit/releases/download/v$(RCEDIT_VERSION)/rcedit-x64.exe
-	echo "$(RCEDIT_SHA1)  $@.part" | shasum -a 1 -c -
+	echo "$(RCEDIT_SHA1)  $@.part" | $(SHA1_CHECK)
 	mv $@.part $@
 
 zip: $(ZIP)
@@ -117,6 +118,7 @@ ARCH_macosarm64 := arm64
 ARCH_macosx64 := x86_64
 SOURCES := CMakeLists.txt Info.plist helper-Info.plist $(wildcard src/*.h src/*.cc src/mac/*)
 PLATFORM_APP_BINARIES := $(PLATFORMS:%=$(BUILD_DIR)/%/Release/$(APP_NAME).app/Contents/MacOS/$(APP_NAME))
+SHA1_CHECK := shasum -a 1 -c -
 
 .PHONY: all zip install uninstall bump test test-display-gpu test-webgl-gpu test-webgpu-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump clean
 
@@ -207,7 +209,7 @@ endif
 $(CEF_DIR)/%.tar.bz2:
 	mkdir -p $(@D)
 	curl -fsSL -o $@.part "$(CEF_DOWNLOADS)/$(subst +,%2B,cef_binary_$(CEF_VERSION)_$*_minimal.tar.bz2)"
-	echo "$(CEF_SHA1_$*)  $@.part" | shasum -a 1 -c -
+	echo "$(CEF_SHA1_$*)  $@.part" | $(SHA1_CHECK)
 	mv $@.part $@
 
 $(CEF_DIR)/%/cmake/FindCEF.cmake: $(CEF_DIR)/%.tar.bz2
