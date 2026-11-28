@@ -6,7 +6,7 @@ on:
       - '**.md'
 
 jobs:
-  commit:
+  commit-macos:
     runs-on: macos-15
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -88,8 +88,8 @@ jobs:
           path: build/Burgherr-${{ steps.version.outputs.version }}.zip
           if-no-files-found: error
 
-  acceptance:
-    needs: commit
+  acceptance-macos:
+    needs: commit-macos
     strategy:
       matrix:
         runner: [macos-15-intel, macos-15]
@@ -105,7 +105,7 @@ jobs:
       - id: install
         run: |
           mkdir -p ~/Applications
-          ditto -x -k Burgherr-${{ needs.commit.outputs.version }}.zip ~/Applications
+          ditto -x -k Burgherr-${{ needs.commit-macos.outputs.version }}.zip ~/Applications
       - id: launch
         timeout-minutes: 2
         run: test "$(test/page-title.sh ~/Applications/Burgherr.app/Contents/MacOS/Burgherr 'data:text/html,<title>result:ok</title>')" = ok
@@ -115,7 +115,7 @@ jobs:
         timeout-minutes: 2
         run: test/reload-game.sh ~/Applications/Burgherr.app/Contents/MacOS/Burgherr
 
-  windows:
+  commit-windows:
     runs-on: windows-2025
     defaults:
       run:
@@ -146,8 +146,8 @@ jobs:
           path: build/Burgherr-*-windows-x64.zip
           if-no-files-found: error
 
-  windows-acceptance:
-    needs: windows
+  acceptance-windows:
+    needs: commit-windows
     runs-on: windows-2025
     defaults:
       run:
@@ -180,15 +180,15 @@ jobs:
         run: test/windows/window-icon.sh ~/Apps/Burgherr/Burgherr.exe
 
   release:
-    needs: [commit, acceptance, windows-acceptance]
-    if: github.ref == 'refs/heads/main' && needs.commit.outputs.untagged == 'true'
+    needs: [commit-macos, commit-windows, acceptance-macos, acceptance-windows]
+    if: github.ref == 'refs/heads/main' && needs.commit-macos.outputs.untagged == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     concurrency:
       group: release
     steps:
-      - id: download
+      - id: download-macos
         uses: actions/download-artifact@v8
         with:
           name: Burgherr
@@ -201,8 +201,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "v${{ needs.commit.outputs.version }}" \
+          gh release create "v${{ needs.commit-macos.outputs.version }}" \
             --target "${{ github.sha }}" \
             --generate-notes \
-            "Burgherr-${{ needs.commit.outputs.version }}.zip" \
-            "Burgherr-${{ needs.commit.outputs.version }}-windows-x64.zip"
+            "Burgherr-${{ needs.commit-macos.outputs.version }}.zip" \
+            "Burgherr-${{ needs.commit-macos.outputs.version }}-windows-x64.zip"
