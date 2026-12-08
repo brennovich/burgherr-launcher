@@ -2,6 +2,7 @@ APP_NAME := Burgherr
 URL := https://burgherrgame.com/app/3d.html
 BUILD_DIR := build
 TEST_PROFILE := $(BUILD_DIR)/test-profile
+WINDOW_STATE_PROFILE := $(BUILD_DIR)/window-state-profile
 EXPECTED_GPU := AMD
 EXPECTED_DISPLAY_GPU := Intel
 GPU_DISK_CACHE_SIZE_KB := 262144
@@ -126,7 +127,7 @@ SOURCES := CMakeLists.txt Info.plist helper-Info.plist $(wildcard src/*.h src/*.
 PLATFORM_APP_BINARIES := $(PLATFORMS:%=$(BUILD_DIR)/%/Release/$(APP_NAME).app/Contents/MacOS/$(APP_NAME))
 SHA1_CHECK := shasum -a 1 -c -
 
-.PHONY: all zip install uninstall bump test test-display-gpu test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-cef-download test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump clean
+.PHONY: all zip install uninstall bump test test-display-gpu test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-cef-download test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-window-state test-bump clean
 .SECONDARY: $(PLATFORMS:%=$(CEF_DIR)/%.tar.bz2) $(PLATFORMS:%=$(CEF_DIR)/%/cmake/FindCEF.cmake)
 
 all: $(APP_BINARY)
@@ -188,7 +189,7 @@ bump:
 	plutil -replace CFBundleShortVersionString -string $$version Info.plist; \
 	echo "Version: $(VERSION) -> $$version"
 
-test: test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-cef-download test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump
+test: test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-cef-download test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-window-state test-bump
 
 test-display-gpu: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/display-gpu.sh $(APP_BINARY) $(EXPECTED_DISPLAY_GPU)
@@ -210,6 +211,9 @@ test-reload-game: $(APP_BINARY)
 
 test-fullscreen: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/fullscreen.sh $(APP_BINARY)
+
+test-window-state: $(APP_BINARY)
+	@BURGHERR_PROFILE=$(CURDIR)/$(WINDOW_STATE_PROFILE) test/window-state.sh $(APP_BINARY) $(APP_NAME)
 
 test-bump:
 	@test/bump.sh $(CURDIR)/Makefile $(CURDIR)/Info.plist

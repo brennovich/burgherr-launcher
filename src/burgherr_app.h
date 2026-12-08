@@ -14,6 +14,9 @@ class BurgherrApp : public CefApp, public CefBrowserProcessHandler {
   void OnBeforeCommandLineProcessing(
       const CefString& process_type,
       CefRefPtr<CefCommandLine> command_line) override;
+  void OnRegisterCustomPreferences(
+      cef_preferences_type_t type,
+      CefRawPtr<CefPreferenceRegistrar> registrar) override;
 
   void OnContextInitialized() override;
   CefRefPtr<CefClient> GetDefaultClient() override;

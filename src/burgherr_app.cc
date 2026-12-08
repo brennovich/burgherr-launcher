@@ -3,7 +3,9 @@
 #include <string>
 
 #include "include/cef_command_line.h"
+#include "include/cef_preference.h"
 #include "include/views/cef_browser_view.h"
+#include "include/views/cef_display.h"
 #include "include/views/cef_window.h"
 #include "include/wrapper/cef_helpers.h"
 #include "src/burgherr_handler.h"
@@ -18,10 +20,34 @@ namespace {
 enum Command { kReloadGameCtrlR = 1, kReloadGameF5, kToggleFullscreen };
 #endif
 
+constexpr char kWindowStatePreference[] = "burgherr.window";
+const CefSize kDefaultWindowSize(1280, 800);
+
+CefRefPtr<CefDictionaryValue> SavedWindowState() {
+  return CefPreferenceManager::GetGlobalPreferenceManager()
+      ->GetPreference(kWindowStatePreference)
+      ->GetDictionary();
+}
+
+bool IsOnAnyDisplay(const CefRect& bounds) {
+  CefRect area =
+      CefDisplay::GetDisplayMatchingBounds(bounds, false)->GetWorkArea();
+  return bounds.x < area.x + area.width && area.x < bounds.x + bounds.width &&
+         bounds.y < area.y + area.height && area.y < bounds.y + bounds.height;
+}
+
+CefRect CenteredOnPrimaryDisplay(const CefSize& size) {
+  CefRect area = CefDisplay::GetPrimaryDisplay()->GetWorkArea();
+  return CefRect(area.x + (area.width - size.width) / 2,
+                 area.y + (area.height - size.height) / 2, size.width,
+                 size.height);
+}
+
 class BurgherrWindowDelegate : public CefWindowDelegate {
  public:
-  explicit BurgherrWindowDelegate(CefRefPtr<CefBrowserView> browser_view)
-      : browser_view_(browser_view) {}
+  BurgherrWindowDelegate(CefRefPtr<CefBrowserView> browser_view,
+                         bool remembers_state)
+      : browser_view_(browser_view), remembers_state_(remembers_state) {}
 
   BurgherrWindowDelegate(const BurgherrWindowDelegate&) = delete;
   BurgherrWindowDelegate& operator=(const BurgherrWindowDelegate&) = delete;
@@ -62,13 +88,66 @@ class BurgherrWindowDelegate : public CefWindowDelegate {
     browser_view_ = nullptr;
   }
 
+  CefRect GetInitialBounds(CefRefPtr<CefWindow> window) override {
+    if (!remembers_state_) {
+      return CefRect();
+    }
+    CefRefPtr<CefDictionaryValue> state = SavedWindowState();
+    CefRect saved(state->GetInt("x"), state->GetInt("y"),
+                  state->GetInt("width"), state->GetInt("height"));
+    normal_bounds_ = !saved.IsEmpty() && IsOnAnyDisplay(saved)
+                         ? saved
+                         : CenteredOnPrimaryDisplay(kDefaultWindowSize);
+    return normal_bounds_;
+  }
+
+  cef_show_state_t GetInitialShowState(CefRefPtr<CefWindow> window) override {
+    if (!remembers_state_) {
+      return CEF_SHOW_STATE_NORMAL;
+    }
+    CefRefPtr<CefDictionaryValue> state = SavedWindowState();
+    if (state->GetBool("fullscreen")) {
+      return CEF_SHOW_STATE_FULLSCREEN;
+    }
+    if (state->GetBool("maximized")) {
+      return CEF_SHOW_STATE_MAXIMIZED;
+    }
+    return CEF_SHOW_STATE_NORMAL;
+  }
+
+  void OnWindowBoundsChanged(CefRefPtr<CefWindow> window,
+                             const CefRect& new_bounds) override {
+    if (!window->IsFullscreen() && !window->IsMaximized() &&
+        !window->IsMinimized()) {
+      normal_bounds_ = new_bounds;
+    }
+  }
+
+  void OnWindowClosing(CefRefPtr<CefWindow> window) override {
+    if (!remembers_state_) {
+      return;
+    }
+    CefRefPtr<CefDictionaryValue> state = CefDictionaryValue::Create();
+    state->SetInt("x", normal_bounds_.x);
+    state->SetInt("y", normal_bounds_.y);
+    state->SetInt("width", normal_bounds_.width);
+    state->SetInt("height", normal_bounds_.height);
+    state->SetBool("fullscreen", window->IsFullscreen());
+    state->SetBool("maximized", window->IsMaximized());
+    CefRefPtr<CefValue> value = CefValue::Create();
+    value->SetDictionary(state);
+    CefString error;
+    CefPreferenceManager::GetGlobalPreferenceManager()->SetPreference(
+        kWindowStatePreference, value, error);
+  }
+
   bool CanClose(CefRefPtr<CefWindow> window) override {
     CefRefPtr<CefBrowser> browser = browser_view_->GetBrowser();
     return !browser || browser->GetHost()->TryCloseBrowser();
   }
 
   CefSize GetPreferredSize(CefRefPtr<CefView> view) override {
-    return CefSize(1280, 800);
+    return kDefaultWindowSize;
   }
 
   cef_runtime_style_t GetWindowRuntimeStyle() override {
@@ -77,6 +156,8 @@ class BurgherrWindowDelegate : public CefWindowDelegate {
 
  private:
   CefRefPtr<CefBrowserView> browser_view_;
+  const bool remembers_state_;
+  CefRect normal_bounds_;
 
   IMPLEMENT_REFCOUNTING(BurgherrWindowDelegate);
 };
@@ -93,7 +174,7 @@ class BurgherrBrowserViewDelegate : public CefBrowserViewDelegate {
                                  CefRefPtr<CefBrowserView> popup_browser_view,
                                  bool is_devtools) override {
     CefWindow::CreateTopLevelWindow(
-        new BurgherrWindowDelegate(popup_browser_view));
+        new BurgherrWindowDelegate(popup_browser_view, false));
     return true;
   }
 
@@ -121,6 +202,17 @@ void BurgherrApp::OnBeforeCommandLineProcessing(
   command_line->AppendSwitchWithValue("gpu-disk-cache-size-kb", "262144");
 }
 
+void BurgherrApp::OnRegisterCustomPreferences(
+    cef_preferences_type_t type,
+    CefRawPtr<CefPreferenceRegistrar> registrar) {
+  if (type != CEF_PREFERENCES_TYPE_GLOBAL) {
+    return;
+  }
+  CefRefPtr<CefValue> window_state = CefValue::Create();
+  window_state->SetDictionary(CefDictionaryValue::Create());
+  registrar->AddPreference(kWindowStatePreference, window_state);
+}
+
 void BurgherrApp::OnContextInitialized() {
   CEF_REQUIRE_UI_THREAD();
 
@@ -133,7 +225,8 @@ void BurgherrApp::OnContextInitialized() {
   CefRefPtr<CefBrowserView> browser_view = CefBrowserView::CreateBrowserView(
       new BurgherrHandler(url), url, CefBrowserSettings(), nullptr, nullptr,
       new BurgherrBrowserViewDelegate);
-  CefWindow::CreateTopLevelWindow(new BurgherrWindowDelegate(browser_view));
+  CefWindow::CreateTopLevelWindow(
+      new BurgherrWindowDelegate(browser_view, true));
 }
 
 CefRefPtr<CefClient> BurgherrApp::GetDefaultClient() {
