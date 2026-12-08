@@ -28,7 +28,8 @@ RCEDIT := $(BUILD_DIR)/rcedit/$(RCEDIT_VERSION)/rcedit-x64.exe
 SOURCES := CMakeLists.txt Info.plist $(wildcard src/*.h src/*.cc src/win/*)
 SHA1_CHECK := sha1sum -c -
 
-.PHONY: all zip test test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-reload-game test-fullscreen clean
+.PHONY: all zip test test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-cef-download test-reload-game test-fullscreen clean
+.SECONDARY: $(CEF_DIR)/$(PLATFORM).tar.bz2 $(CEF_DIR)/$(PLATFORM)/cmake/FindCEF.cmake
 
 all: $(APP_BINARY)
 
@@ -68,7 +69,7 @@ $(ZIP): $(APP_BINARY)
 	rm -f $(PACKAGE)/*.exp $(PACKAGE)/*.lib $(PACKAGE)/*.pdb
 	powershell.exe -NoProfile -Command "Compress-Archive -Path '$(PACKAGE)' -DestinationPath '$@'"
 
-test: test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-reload-game test-fullscreen
+test: test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-cef-download test-reload-game test-fullscreen
 
 test-launch: $(APP_BINARY)
 	@rm -rf $(TEST_PROFILE)
@@ -122,7 +123,8 @@ SOURCES := CMakeLists.txt Info.plist helper-Info.plist $(wildcard src/*.h src/*.
 PLATFORM_APP_BINARIES := $(PLATFORMS:%=$(BUILD_DIR)/%/Release/$(APP_NAME).app/Contents/MacOS/$(APP_NAME))
 SHA1_CHECK := shasum -a 1 -c -
 
-.PHONY: all zip install uninstall bump test test-display-gpu test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump clean
+.PHONY: all zip install uninstall bump test test-display-gpu test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-cef-download test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump clean
+.SECONDARY: $(PLATFORMS:%=$(CEF_DIR)/%.tar.bz2) $(PLATFORMS:%=$(CEF_DIR)/%/cmake/FindCEF.cmake)
 
 all: $(APP_BINARY)
 
@@ -183,7 +185,7 @@ bump:
 	plutil -replace CFBundleShortVersionString -string $$version Info.plist; \
 	echo "Version: $(VERSION) -> $$version"
 
-test: test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump
+test: test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-cef-download test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump
 
 test-display-gpu: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/display-gpu.sh $(APP_BINARY) $(EXPECTED_DISPLAY_GPU)
@@ -227,6 +229,11 @@ test-webgpu-gpu: $(APP_BINARY)
 
 test-gpu-disk-cache-size: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/browser-switch.sh $(APP_BINARY) gpu-disk-cache-size-kb=$(GPU_DISK_CACHE_SIZE_KB)
+
+test-cef-download:
+	@$(MAKE) $(APP_BINARY) > /dev/null
+	@! $(MAKE) -n -W src/burgherr_app.cc $(APP_BINARY) | grep -q '$(CEF_DOWNLOADS)' || { echo "expected a rebuild to reuse the CEF download"; exit 1; }
+	@echo "CEF download: reused"
 
 clean:
 	rm -rf $(BUILD_DIR)
