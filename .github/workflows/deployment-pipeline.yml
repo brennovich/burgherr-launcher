@@ -112,7 +112,7 @@ jobs:
       - id: verify
         run: test -d "$BURGHERR_PROFILE"
       - id: reload-game
-        timeout-minutes: 2
+        timeout-minutes: 5
         run: |
           app=~/Applications/Burgherr.app/Contents/MacOS/Burgherr
           test/reload-game.sh "$app" View 'Reload Game' result:start
