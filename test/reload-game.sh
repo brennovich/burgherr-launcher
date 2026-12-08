@@ -3,11 +3,15 @@ app=$1
 menu=$2
 menu_item=$3
 expected_title=$4
-url="file://$(cd "$(dirname "$0")" && pwd)/fixtures/start.html"
 port=${5:-9223}
+fixtures_port=$((port + 1000))
+python3 -I -m http.server "$fixtures_port" --bind 127.0.0.1 --directory "$(dirname "$0")/fixtures" > /dev/null 2>&1 &
+server_pid=$!
+until curl -fs "http://127.0.0.1:$fixtures_port/start.html" > /dev/null; do sleep 0.2; done
+url="http://127.0.0.1:$fixtures_port/start.html"
 "$app" --use-mock-keychain --url="$url" --remote-debugging-port="$port" > /dev/null 2>&1 &
 pid=$!
-trap 'kill $pid 2> /dev/null; wait $pid 2> /dev/null' EXIT
+trap 'kill $server_pid $pid 2> /dev/null; wait $pid 2> /dev/null' EXIT
 page_title() {
 	curl -fs "http://127.0.0.1:$port/json/list" | python3 -I -c '
 import json, sys
