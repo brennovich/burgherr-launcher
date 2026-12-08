@@ -113,7 +113,12 @@ jobs:
         run: test -d "$BURGHERR_PROFILE"
       - id: reload-game
         timeout-minutes: 2
-        run: test/reload-game.sh ~/Applications/Burgherr.app/Contents/MacOS/Burgherr
+        run: |
+          app=~/Applications/Burgherr.app/Contents/MacOS/Burgherr
+          test/reload-game.sh "$app" View 'Reload Game' result:start
+          test/reload-game.sh "$app" Quality High 'result:joined burgfried.aufloesung=1 burgfried.qualitaet=hoch'
+          test/reload-game.sh "$app" Quality Medium 'result:joined burgfried.aufloesung=0.85 burgfried.qualitaet=normal'
+          test/reload-game.sh "$app" Quality Low 'result:joined burgfried.aufloesung=0.7 burgfried.qualitaet=niedrig'
 
   commit-windows:
     runs-on: windows-2025
