@@ -27,6 +27,9 @@ class BurgherrHandler : public CefClient,
   void CloseAllBrowsers();
   void LoadStartPage();
 
+  enum class Quality { kHigh, kMedium, kLow };
+  void UseQuality(Quality quality);
+
  private:
   const std::string start_url_;
   std::list<CefRefPtr<CefBrowser>> browsers_;

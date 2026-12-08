@@ -39,6 +39,7 @@
 @interface BurgherrAppDelegate : NSObject <NSApplicationDelegate>
 - (void)createMainMenu:(id)object;
 - (void)reloadGame:(id)sender;
+- (void)useQuality:(NSMenuItem*)sender;
 @end
 
 @implementation BurgherrAppDelegate
@@ -84,12 +85,34 @@
   [[mainMenu addItemWithTitle:@"View" action:nil keyEquivalent:@""]
       setSubmenu:viewMenu];
 
+  NSMenu* qualityMenu = [[NSMenu alloc] initWithTitle:@"Quality"];
+  [qualityMenu addItemWithTitle:@"High"
+                         action:@selector(useQuality:)
+                  keyEquivalent:@""]
+      .tag = static_cast<NSInteger>(BurgherrHandler::Quality::kHigh);
+  [qualityMenu addItemWithTitle:@"Medium"
+                         action:@selector(useQuality:)
+                  keyEquivalent:@""]
+      .tag = static_cast<NSInteger>(BurgherrHandler::Quality::kMedium);
+  [qualityMenu addItemWithTitle:@"Low"
+                         action:@selector(useQuality:)
+                  keyEquivalent:@""]
+      .tag = static_cast<NSInteger>(BurgherrHandler::Quality::kLow);
+  [[mainMenu addItemWithTitle:@"Quality" action:nil keyEquivalent:@""]
+      setSubmenu:qualityMenu];
+
   NSApp.mainMenu = mainMenu;
 }
 
 - (void)reloadGame:(id)sender {
   if (BurgherrHandler* handler = BurgherrHandler::GetInstance()) {
     handler->LoadStartPage();
+  }
+}
+
+- (void)useQuality:(NSMenuItem*)sender {
+  if (BurgherrHandler* handler = BurgherrHandler::GetInstance()) {
+    handler->UseQuality(static_cast<BurgherrHandler::Quality>(sender.tag));
   }
 }
 

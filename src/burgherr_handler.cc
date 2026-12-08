@@ -87,3 +87,39 @@ void BurgherrHandler::LoadStartPage() {
   }
   browsers_.front()->GetMainFrame()->LoadURL(start_url_);
 }
+
+void BurgherrHandler::UseQuality(Quality quality) {
+  if (!CefCurrentlyOn(TID_UI)) {
+    CefPostTask(TID_UI,
+                base::BindOnce(&BurgherrHandler::UseQuality, this, quality));
+    return;
+  }
+  if (browsers_.empty()) {
+    return;
+  }
+  std::string qualitaet;
+  std::string aufloesung;
+  switch (quality) {
+    case Quality::kHigh:
+      qualitaet = "hoch";
+      aufloesung = "1";
+      break;
+    case Quality::kMedium:
+      qualitaet = "normal";
+      aufloesung = "0.85";
+      break;
+    case Quality::kLow:
+      qualitaet = "niedrig";
+      aufloesung = "0.7";
+      break;
+  }
+  // The game's settings screen saves these localStorage keys, and the game
+  // reads them when the page loads. Navigating from the same script makes the
+  // start page load after both values are saved.
+  CefRefPtr<CefFrame> frame = browsers_.front()->GetMainFrame();
+  frame->ExecuteJavaScript(
+      "localStorage.setItem('burgfried.qualitaet', '" + qualitaet +
+          "');localStorage.setItem('burgfried.aufloesung', '" + aufloesung +
+          "');location.href = '" + start_url_ + "';",
+      frame->GetURL(), 0);
+}

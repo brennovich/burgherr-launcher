@@ -2,8 +2,9 @@
 <title>start</title>
 <script>
   if (sessionStorage.getItem("left")) {
-    document.title = "result:start";
+    document.title = ["result:start", ...Object.entries(localStorage).sort().map(([key, value]) => `${key}=${value}`)].join(" ");
   } else {
+    localStorage.clear();
     sessionStorage.setItem("left", "1");
     location.replace("elsewhere.html");
   }

@@ -5,6 +5,9 @@ TEST_PROFILE := $(BUILD_DIR)/test-profile
 EXPECTED_GPU := AMD
 EXPECTED_DISPLAY_GPU := Intel
 GPU_DISK_CACHE_SIZE_KB := 262144
+HIGH_QUALITY := burgfried.aufloesung=1 burgfried.qualitaet=hoch
+MEDIUM_QUALITY := burgfried.aufloesung=0.85 burgfried.qualitaet=normal
+LOW_QUALITY := burgfried.aufloesung=0.7 burgfried.qualitaet=niedrig
 CEF_VERSION := 158.0.6+g23f1736+chromium-158.0.8127.89
 CEF_SHA1_macosarm64 := 63faae7ccd6a497430c06d26b17c4cac20dca387
 CEF_SHA1_macosx64 := 49f270a76788af4ff8d5d6de05b1adf22377108c
@@ -200,7 +203,10 @@ test-bluetooth-usage-description: $(APP_BINARY)
 	@test/bluetooth-usage-description.sh $(APP)
 
 test-reload-game: $(APP_BINARY)
-	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY)
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) View 'Reload Game'
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) Quality High '$(HIGH_QUALITY)'
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) Quality Medium '$(MEDIUM_QUALITY)'
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) Quality Low '$(LOW_QUALITY)'
 
 test-fullscreen: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/fullscreen.sh $(APP_BINARY)
