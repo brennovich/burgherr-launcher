@@ -4,6 +4,7 @@ BUILD_DIR := build
 TEST_PROFILE := $(BUILD_DIR)/test-profile
 EXPECTED_GPU := AMD
 EXPECTED_DISPLAY_GPU := Intel
+GPU_DISK_CACHE_SIZE_KB := 262144
 CEF_VERSION := 158.0.6+g23f1736+chromium-158.0.8127.89
 CEF_SHA1_macosarm64 := 63faae7ccd6a497430c06d26b17c4cac20dca387
 CEF_SHA1_macosx64 := 49f270a76788af4ff8d5d6de05b1adf22377108c
@@ -27,7 +28,7 @@ RCEDIT := $(BUILD_DIR)/rcedit/$(RCEDIT_VERSION)/rcedit-x64.exe
 SOURCES := CMakeLists.txt Info.plist $(wildcard src/*.h src/*.cc src/win/*)
 SHA1_CHECK := sha1sum -c -
 
-.PHONY: all zip test test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-reload-game test-fullscreen clean
+.PHONY: all zip test test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-reload-game test-fullscreen clean
 
 all: $(APP_BINARY)
 
@@ -67,7 +68,7 @@ $(ZIP): $(APP_BINARY)
 	rm -f $(PACKAGE)/*.exp $(PACKAGE)/*.lib $(PACKAGE)/*.pdb
 	powershell.exe -NoProfile -Command "Compress-Archive -Path '$(PACKAGE)' -DestinationPath '$@'"
 
-test: test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-reload-game test-fullscreen
+test: test-launch test-sandbox-read-access test-gpu-preference test-exe-resources test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-reload-game test-fullscreen
 
 test-launch: $(APP_BINARY)
 	@rm -rf $(TEST_PROFILE)
@@ -121,7 +122,7 @@ SOURCES := CMakeLists.txt Info.plist helper-Info.plist $(wildcard src/*.h src/*.
 PLATFORM_APP_BINARIES := $(PLATFORMS:%=$(BUILD_DIR)/%/Release/$(APP_NAME).app/Contents/MacOS/$(APP_NAME))
 SHA1_CHECK := shasum -a 1 -c -
 
-.PHONY: all zip install uninstall bump test test-display-gpu test-webgl-gpu test-webgpu-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump clean
+.PHONY: all zip install uninstall bump test test-display-gpu test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump clean
 
 all: $(APP_BINARY)
 
@@ -182,7 +183,7 @@ bump:
 	plutil -replace CFBundleShortVersionString -string $$version Info.plist; \
 	echo "Version: $(VERSION) -> $$version"
 
-test: test-webgl-gpu test-webgpu-gpu test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump
+test: test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump
 
 test-display-gpu: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/display-gpu.sh $(APP_BINARY) $(EXPECTED_DISPLAY_GPU)
@@ -223,6 +224,9 @@ test-webgl-gpu: $(APP_BINARY)
 
 test-webgpu-gpu: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/webgpu-gpu.sh $(APP_BINARY) $(EXPECTED_GPU)
+
+test-gpu-disk-cache-size: $(APP_BINARY)
+	@BURGHERR_PROFILE=$(ROOT)/$(TEST_PROFILE) test/browser-switch.sh $(APP_BINARY) gpu-disk-cache-size-kb=$(GPU_DISK_CACHE_SIZE_KB)
 
 clean:
 	rm -rf $(BUILD_DIR)

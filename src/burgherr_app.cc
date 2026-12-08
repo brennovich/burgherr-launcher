@@ -118,6 +118,7 @@ void BurgherrApp::OnBeforeCommandLineProcessing(
   command_line->AppendSwitch("force_high_performance_gpu");
   command_line->AppendSwitchWithValue("use-webgpu-power-preference",
                                       "force-high-performance");
+  command_line->AppendSwitchWithValue("gpu-disk-cache-size-kb", "262144");
 }
 
 void BurgherrApp::OnContextInitialized() {
