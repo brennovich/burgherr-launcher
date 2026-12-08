@@ -8,7 +8,8 @@
 
 class BurgherrHandler : public CefClient,
                         public CefDisplayHandler,
-                        public CefLifeSpanHandler {
+                        public CefLifeSpanHandler,
+                        public CefLoadHandler {
  public:
   explicit BurgherrHandler(const std::string& start_url);
   ~BurgherrHandler() override;
@@ -17,11 +18,15 @@ class BurgherrHandler : public CefClient,
 
   CefRefPtr<CefDisplayHandler> GetDisplayHandler() override { return this; }
   CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override { return this; }
+  CefRefPtr<CefLoadHandler> GetLoadHandler() override { return this; }
 
   void OnFullscreenModeChange(CefRefPtr<CefBrowser> browser,
                               bool fullscreen) override;
   void OnAfterCreated(CefRefPtr<CefBrowser> browser) override;
   void OnBeforeClose(CefRefPtr<CefBrowser> browser) override;
+  void OnLoadEnd(CefRefPtr<CefBrowser> browser,
+                 CefRefPtr<CefFrame> frame,
+                 int httpStatusCode) override;
 
   void ShowMainWindow();
   void CloseAllBrowsers();
@@ -33,6 +38,7 @@ class BurgherrHandler : public CefClient,
  private:
   const std::string start_url_;
   std::list<CefRefPtr<CefBrowser>> browsers_;
+  bool join_game_on_load_ = false;
 
   IMPLEMENT_REFCOUNTING(BurgherrHandler);
 };

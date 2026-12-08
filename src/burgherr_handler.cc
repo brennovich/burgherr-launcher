@@ -51,6 +51,19 @@ void BurgherrHandler::OnBeforeClose(CefRefPtr<CefBrowser> browser) {
   }
 }
 
+void BurgherrHandler::OnLoadEnd(CefRefPtr<CefBrowser> browser,
+                                CefRefPtr<CefFrame> frame,
+                                int httpStatusCode) {
+  CEF_REQUIRE_UI_THREAD();
+  if (!frame->IsMain() || !join_game_on_load_) {
+    return;
+  }
+  join_game_on_load_ = false;
+  frame->ExecuteJavaScript(
+      "document.querySelector('a[data-beitreten]')?.click();", frame->GetURL(),
+      0);
+}
+
 void BurgherrHandler::ShowMainWindow() {
   if (!CefCurrentlyOn(TID_UI)) {
     CefPostTask(TID_UI, base::BindOnce(&BurgherrHandler::ShowMainWindow, this));
@@ -116,6 +129,7 @@ void BurgherrHandler::UseQuality(Quality quality) {
   // The game's settings screen saves these localStorage keys, and the game
   // reads them when the page loads. Navigating from the same script makes the
   // start page load after both values are saved.
+  join_game_on_load_ = true;
   CefRefPtr<CefFrame> frame = browsers_.front()->GetMainFrame();
   frame->ExecuteJavaScript(
       "localStorage.setItem('burgfried.qualitaet', '" + qualitaet +

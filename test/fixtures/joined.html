@@ -1,0 +1,5 @@
+<!doctype html>
+<title>joined</title>
+<script>
+  document.title = ["result:joined", ...Object.entries(localStorage).sort().map(([key, value]) => `${key}=${value}`)].join(" ");
+</script>

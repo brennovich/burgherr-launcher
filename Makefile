@@ -203,10 +203,10 @@ test-bluetooth-usage-description: $(APP_BINARY)
 	@test/bluetooth-usage-description.sh $(APP)
 
 test-reload-game: $(APP_BINARY)
-	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) View 'Reload Game'
-	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) Quality High '$(HIGH_QUALITY)'
-	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) Quality Medium '$(MEDIUM_QUALITY)'
-	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) Quality Low '$(LOW_QUALITY)'
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) View 'Reload Game' result:start
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) Quality High 'result:joined $(HIGH_QUALITY)'
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) Quality Medium 'result:joined $(MEDIUM_QUALITY)'
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/reload-game.sh $(APP_BINARY) Quality Low 'result:joined $(LOW_QUALITY)'
 
 test-fullscreen: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/fullscreen.sh $(APP_BINARY)

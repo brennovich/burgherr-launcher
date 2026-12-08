@@ -1,8 +1,9 @@
 <!doctype html>
 <title>start</title>
+<a data-beitreten href="joined.html">Join the Game</a>
 <script>
   if (sessionStorage.getItem("left")) {
-    document.title = ["result:start", ...Object.entries(localStorage).sort().map(([key, value]) => `${key}=${value}`)].join(" ");
+    setTimeout(() => { document.title = "result:start"; }, 1000);
   } else {
     localStorage.clear();
     sessionStorage.setItem("left", "1");
