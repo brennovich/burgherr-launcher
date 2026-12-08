@@ -1,5 +1,4 @@
 #import <Cocoa/Cocoa.h>
-#import <OpenGL/OpenGL.h>
 
 #include <cstdlib>
 #include <string>
@@ -114,16 +113,6 @@
 
 namespace {
 
-// A pixel format without kCGLPFAAllowOfflineRenderers makes macOS switch the
-// display to the discrete GPU until the process exits.
-void HoldDiscreteGpu() {
-  CGLPixelFormatAttribute attributes[] = {kCGLPFAAccelerated,
-                                          static_cast<CGLPixelFormatAttribute>(0)};
-  CGLPixelFormatObj pixel_format = nullptr;
-  GLint format_count = 0;
-  CGLChoosePixelFormat(attributes, &pixel_format, &format_count);
-}
-
 std::string ProfilePath() {
   if (const char* profile = std::getenv("BURGHERR_PROFILE")) {
     return profile;
@@ -143,7 +132,6 @@ int main(int argc, char* argv[]) {
   }
 
   CefMainArgs main_args(argc, argv);
-  HoldDiscreteGpu();
 
   @autoreleasepool {
     [BurgherrApplication sharedApplication];

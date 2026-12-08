@@ -3,6 +3,7 @@ URL := https://burgherrgame.com/app/3d.html
 BUILD_DIR := build
 TEST_PROFILE := $(BUILD_DIR)/test-profile
 EXPECTED_GPU := AMD
+EXPECTED_DISPLAY_GPU := Intel
 CEF_VERSION := 158.0.6+g23f1736+chromium-158.0.8127.89
 CEF_SHA1_macosarm64 := 63faae7ccd6a497430c06d26b17c4cac20dca387
 CEF_SHA1_macosx64 := 49f270a76788af4ff8d5d6de05b1adf22377108c
@@ -184,7 +185,7 @@ bump:
 test: test-webgl-gpu test-webgpu-gpu test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-bump
 
 test-display-gpu: $(APP_BINARY)
-	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/display-gpu.sh $(APP_BINARY) $(EXPECTED_GPU)
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/display-gpu.sh $(APP_BINARY) $(EXPECTED_DISPLAY_GPU)
 
 test-architectures: $(APP_BINARY)
 	@test/architectures.sh $(APP) "$(ARCHS)"

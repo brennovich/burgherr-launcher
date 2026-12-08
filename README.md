@@ -44,7 +44,7 @@ xattr -dr com.apple.quarantine /Applications/Burgherr.app
 
 - Embeds Chromium through [CEF](https://github.com/chromiumembedded/cef) with its own profile, in `~/Library/Application Support/Burgherr/CEF` on macOS and `%LOCALAPPDATA%\Burgherr\CEF` on Windows.
 - Starts Chromium with `--force_high_performance_gpu` and `--use-webgpu-power-preference=force-high-performance`, so WebGL and WebGPU use the discrete GPU even when the page asks for low power.
-- On macOS, requests an OpenGL pixel format without offline renderers, which switches the display to the discrete GPU. macOS can switch back after the app quits.
+- On macOS, leaves the display on the integrated GPU, which shows the frames the discrete GPU renders. Switching the display to the discrete GPU makes window moves stutter after the app quits, until the next restart.
 - On Windows, sets the app to **High performance** in `HKCU\Software\Microsoft\DirectX\UserGpuPreferences`, the same value **Settings → Display → Graphics** writes.
 - On Windows, keeps the Chromium sandbox on and grants `ALL RESTRICTED APPLICATION PACKAGES` read access to the app folder, which the sandboxed processes need.
 

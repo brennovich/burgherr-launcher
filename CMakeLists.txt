@@ -59,7 +59,7 @@ add_executable(burgherr MACOSX_BUNDLE ${SHARED_SOURCES} src/mac/main.mm)
 SET_EXECUTABLE_TARGET_PROPERTIES(burgherr)
 target_include_directories(burgherr PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 add_dependencies(burgherr libcef_dll_wrapper)
-target_link_libraries(burgherr libcef_dll_wrapper ${CEF_STANDARD_LIBS} "-framework OpenGL")
+target_link_libraries(burgherr libcef_dll_wrapper ${CEF_STANDARD_LIBS})
 set_target_properties(burgherr PROPERTIES
   OUTPUT_NAME ${APP_NAME}
   MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/Info.plist
