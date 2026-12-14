@@ -9,10 +9,10 @@ GPU_DISK_CACHE_SIZE_KB := 262144
 HIGH_QUALITY := burgfried.aufloesung=1 burgfried.qualitaet=hoch
 MEDIUM_QUALITY := burgfried.aufloesung=0.85 burgfried.qualitaet=normal
 LOW_QUALITY := burgfried.aufloesung=0.7 burgfried.qualitaet=niedrig
-CEF_VERSION := 158.0.6+g23f1736+chromium-158.0.8127.89
-CEF_SHA1_macosarm64 := 63faae7ccd6a497430c06d26b17c4cac20dca387
-CEF_SHA1_macosx64 := 49f270a76788af4ff8d5d6de05b1adf22377108c
-CEF_SHA1_windows64 := 2abb78fcd3b07ea0fb2014e3867a0902f19f1731
+CEF_VERSION := 158.0.7+g8900448+chromium-158.0.8127.108
+CEF_SHA1_macosarm64 := 065a3f6ef3b792f634a000043e66904435a40b9f
+CEF_SHA1_macosx64 := 7bbdda4e68b311ad5b62aa163b64e3afbfd870c1
+CEF_SHA1_windows64 := 2b5634cb982bdac9463a161e009240fcb2601726
 CEF_DOWNLOADS := https://cef-builds.spotifycdn.com
 CEF_DIR := $(BUILD_DIR)/cef/$(CEF_VERSION)
 
