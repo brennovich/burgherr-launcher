@@ -1,7 +1,8 @@
 #!/bin/sh
 app=$1
 switch=$2
-port=${3:-9224}
+expectation=${3:-present}
+port=${4:-9224}
 "$app" --use-mock-keychain --enable-automation --url="data:text/html,<title>idle</title>" --remote-debugging-port="$port" > /dev/null 2>&1 &
 pid=$!
 trap 'kill $pid 2> /dev/null; wait $pid 2> /dev/null' EXIT
@@ -34,5 +35,6 @@ elif length == 127:
 print("\n".join(json.loads(response.read(length))["result"]["arguments"]))
 PYTHON
 ) || exit 1
-echo "$arguments" | grep -qxF -- "--$switch" || { echo "expected --$switch in the browser command line"; exit 1; }
-echo "Browser switch: --$switch"
+if echo "$arguments" | grep -qxF -- "--$switch"; then found=present; else found=absent; fi
+[ "$found" = "$expectation" ] || { echo "expected --$switch $expectation in the browser command line, found $found"; exit 1; }
+echo "Browser switch: --$switch $found"

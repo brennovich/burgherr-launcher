@@ -18,6 +18,7 @@ set(SHARED_SOURCES
   src/burgherr_app.h
   src/burgherr_handler.cc
   src/burgherr_handler.h
+  src/gpu_preference.h
   )
 
 if(OS_WINDOWS)
@@ -31,6 +32,7 @@ if(OS_WINDOWS)
 
   add_library(burgherr SHARED
     ${SHARED_SOURCES}
+    src/win/gpu_preference.cc
     src/win/main.cc
     src/win/resource.h
     src/win/window_icon.cc
@@ -55,11 +57,11 @@ list(APPEND CEF_COMPILER_DEFINES GL_SILENCE_DEPRECATION)
 
 set(APP_BUNDLE "${CEF_TARGET_OUT_DIR}/${APP_NAME}.app")
 
-add_executable(burgherr MACOSX_BUNDLE ${SHARED_SOURCES} src/mac/main.mm)
+add_executable(burgherr MACOSX_BUNDLE ${SHARED_SOURCES} src/mac/gpu_preference.cc src/mac/main.mm)
 SET_EXECUTABLE_TARGET_PROPERTIES(burgherr)
 target_include_directories(burgherr PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 add_dependencies(burgherr libcef_dll_wrapper)
-target_link_libraries(burgherr libcef_dll_wrapper ${CEF_STANDARD_LIBS})
+target_link_libraries(burgherr libcef_dll_wrapper ${CEF_STANDARD_LIBS} "-framework IOKit")
 set_target_properties(burgherr PROPERTIES
   OUTPUT_NAME ${APP_NAME}
   MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/Info.plist

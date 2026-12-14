@@ -9,6 +9,7 @@
 #include "include/views/cef_window.h"
 #include "include/wrapper/cef_helpers.h"
 #include "src/burgherr_handler.h"
+#include "src/gpu_preference.h"
 
 #if defined(OS_WIN)
 #include "src/win/window_icon.h"
@@ -196,7 +197,9 @@ void BurgherrApp::OnBeforeCommandLineProcessing(
   if (!process_type.empty()) {
     return;
   }
-  command_line->AppendSwitch("force_high_performance_gpu");
+  if (ShouldForceHighPerformanceGpu()) {
+    command_line->AppendSwitch("force_high_performance_gpu");
+  }
   command_line->AppendSwitchWithValue("use-webgpu-power-preference",
                                       "force-high-performance");
   command_line->AppendSwitchWithValue("gpu-disk-cache-size-kb", "262144");

@@ -111,6 +111,9 @@ jobs:
         run: test "$(test/page-title.sh ~/Applications/Burgherr.app/Contents/MacOS/Burgherr 'data:text/html,<title>result:ok</title>')" = ok
       - id: verify
         run: test -d "$BURGHERR_PROFILE"
+      - id: high-performance-gpu-switch
+        timeout-minutes: 2
+        run: test/high-performance-gpu-switch.sh ~/Applications/Burgherr.app/Contents/MacOS/Burgherr
       - id: reload-game
         timeout-minutes: 5
         run: |

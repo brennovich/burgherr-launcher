@@ -127,7 +127,7 @@ SOURCES := CMakeLists.txt Info.plist helper-Info.plist $(wildcard src/*.h src/*.
 PLATFORM_APP_BINARIES := $(PLATFORMS:%=$(BUILD_DIR)/%/Release/$(APP_NAME).app/Contents/MacOS/$(APP_NAME))
 SHA1_CHECK := shasum -a 1 -c -
 
-.PHONY: all zip install uninstall bump test test-display-gpu test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-cef-download test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-window-state test-bump clean
+.PHONY: all zip install uninstall bump test test-display-gpu test-high-performance-gpu-switch test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-cef-download test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-window-state test-bump clean
 .SECONDARY: $(PLATFORMS:%=$(CEF_DIR)/%.tar.bz2) $(PLATFORMS:%=$(CEF_DIR)/%/cmake/FindCEF.cmake)
 
 all: $(APP_BINARY)
@@ -189,10 +189,13 @@ bump:
 	plutil -replace CFBundleShortVersionString -string $$version Info.plist; \
 	echo "Version: $(VERSION) -> $$version"
 
-test: test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-cef-download test-display-gpu test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-window-state test-bump
+test: test-webgl-gpu test-webgpu-gpu test-gpu-disk-cache-size test-cef-download test-display-gpu test-high-performance-gpu-switch test-architectures test-signature test-bluetooth-usage-description test-reload-game test-fullscreen test-window-state test-bump
 
 test-display-gpu: $(APP_BINARY)
 	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/display-gpu.sh $(APP_BINARY) $(EXPECTED_DISPLAY_GPU)
+
+test-high-performance-gpu-switch: $(APP_BINARY)
+	@BURGHERR_PROFILE=$(CURDIR)/$(TEST_PROFILE) test/high-performance-gpu-switch.sh $(APP_BINARY)
 
 test-architectures: $(APP_BINARY)
 	@test/architectures.sh $(APP) "$(ARCHS)"
